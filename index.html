@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>כוננות עם שחר – מחולל שקופיות</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sticky top bar, three views (classes, class roster, student editor) inside one centered column. */
+:root{
+  --bg:#f6f4ff; --card:#ffffff; --ink:#1b2559; --mut:#667085; --line:#e4e6f0; --soft:#eef0ff;
+  --pri:#5b3df5; --pri-ink:#ffffff; --teal:#0e7490; --sun:#ffa63d; --pink:#e8408f; --brand:linear-gradient(135deg,#5b3df5,#e8408f 55%,#ffa63d);
+  --ok:#067647; --ok-bg:#e8f7ef; --warn:#b54708; --warn-bg:#fff4d6; --bad:#b42318; --bad-bg:#fde8e6;
+  --shadow:0 4px 14px rgba(31,39,100,.07);
+  --font:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1226; --card:#181c3a; --ink:#eceeff; --mut:#a3abc9; --line:#2a3062; --soft:#222754;
+  --pri:#a898ff; --pri-ink:#0f1226; --teal:#4fc3d9; --sun:#ffa63d; --pink:#ff7ab5; --brand:linear-gradient(135deg,#5b3df5,#e8408f 55%,#ffa63d);
+  --ok:#4ade80; --ok-bg:#12301f; --warn:#fbbf24; --warn-bg:#3a2e0d; --bad:#ff8a80; --bad-bg:#40181a;
+  --shadow:0 4px 14px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1226; --card:#181c3a; --ink:#eceeff; --mut:#a3abc9; --line:#2a3062; --soft:#222754;
+  --pri:#a898ff; --pri-ink:#0f1226; --teal:#4fc3d9; --sun:#ffa63d; --pink:#ff7ab5; --brand:linear-gradient(135deg,#5b3df5,#e8408f 55%,#ffa63d);
+  --ok:#4ade80; --ok-bg:#12301f; --warn:#fbbf24; --warn-bg:#3a2e0d; --bad:#ff8a80; --bad-bg:#40181a;
+  --shadow:0 4px 14px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;direction:rtl;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:12px;padding:14px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--pri),var(--teal));display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.brand{font-weight:800;font-size:18px;line-height:1.1}.brand small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.crumbs{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;cursor:pointer;font-weight:600;min-height:40px}
+.btn:hover{border-color:var(--pri)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.pill:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.btn.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:13px}
+.btn.danger{color:var(--bad)}
+h1{font-size:26px;margin:8px 0 4px;font-weight:800}
+h2{font-size:18px;margin:0 0 10px;font-weight:800}
+.lead{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.cls{cursor:pointer;text-align:right}.cls:hover{border-color:var(--pri)}
+.cls .n{font-size:20px;font-weight:800}.cls .row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.none{background:var(--soft);color:var(--mut)}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--pri);border-radius:99px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.toolbar input[type=search]{flex:1;min-width:180px}
+input[type=text],input[type=search],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px}
+textarea{min-height:76px;resize:vertical}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12.5px;color:var(--mut);font-weight:700;background:var(--soft)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tbody tr:last-child td{border-bottom:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:700}
+.tab[aria-selected=true]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+.subj{margin-bottom:12px}.subj .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.subj .hd b{font-size:16px}
+.comp{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}
+.comp label{flex:1;display:flex;gap:10px;align-items:center;cursor:pointer}.comp .w{color:var(--mut);font-size:12.5px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);flex:none}
+.grade{width:76px}
+.scorebox{display:flex;gap:6px;flex-wrap:wrap}
+.pill{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:800;font-size:16px}
+.pill[aria-pressed=true]{color:#fff;border-color:transparent}
+.pill[data-v="1"][aria-pressed=true],.pill[data-v="2"][aria-pressed=true]{background:var(--bad)}
+.pill[data-v="3"][aria-pressed=true]{background:#d97706}
+.pill[data-v="4"][aria-pressed=true],.pill[data-v="5"][aria-pressed=true]{background:var(--ok)}
+:root[data-theme="dark"] .pill[aria-pressed=true]{color:#0f1226}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill[aria-pressed=true]{color:#0f1226}}
+label.f{display:block;font-weight:700;margin:12px 0 4px}.hint{color:var(--mut);font-size:12.5px;font-weight:500}
+.staff{border-inline-start:4px solid var(--bad);padding-inline-start:12px}
+.ring{position:relative;width:120px;height:120px;flex:none}.ring svg{width:100%;height:100%}.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800}
+.sum{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+ul.clean{margin:0;padding:0;list-style:none}ul.clean li{padding:6px 0;border-top:1px solid var(--line)}ul.clean li:first-child{border-top:0}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:600;margin:0 0 12px}
+.toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;text-align:center;z-index:20;font-weight:600}
+/* student card (also exported as a standalone file) */
+.sc{--c-bg:#f4f5fb;--c-card:#fff;--c-ink:#1b2559;--c-mut:#667085;--c-line:#e4e6f0;--c-pri:#5b3df5;--c-teal:#0e7490;--c-ok:#067647;--c-okbg:#e8f7ef;--c-warn:#b54708;--c-warnbg:#fff4d6;--c-sun:#fcd34d;
+  max-width:520px;margin:0 auto;color:var(--c-ink);font-family:var(--font);direction:rtl;line-height:1.5}
+.sc .hero{background:linear-gradient(135deg,#5b3df5,#e8408f 60%,#ffa63d);color:#fff;border-radius:22px;padding:20px}
+.sc .hero h3{margin:0 0 4px;font-size:24px;font-weight:800}.sc .hero p{margin:0;opacity:.92}
+.sc .hr{display:flex;gap:16px;align-items:center;margin-top:14px}.sc .hr b{display:block;font-size:34px;color:var(--c-sun);line-height:1.1}
+.sc .blk{background:var(--c-card);border:1px solid var(--c-line);border-radius:18px;padding:14px 16px;margin-top:12px}
+.sc .blk h4{margin:0 0 8px;font-size:17px;font-weight:800}
+.sc .it{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--c-line)}.sc .it:first-of-type{border-top:0}
+.sc .it span.n{flex:1}.sc .it .ok{color:var(--c-ok);font-weight:800}.sc .it em{font-style:normal;color:var(--c-warn);font-size:13px;max-width:55%;text-align:left}
+.sc .dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+.sc .dot.o{background:var(--c-ok)}.sc .dot.w{background:#d97706}
+.sc .tags{display:flex;flex-wrap:wrap;gap:8px}.sc .tags span{background:var(--c-pri);color:#fff;border-radius:99px;padding:5px 14px;font-weight:600;font-size:14px}
+.sc .dream{background:#fef3c7;border-color:#f5c57a;color:#92400e}
+.sc .sw{display:grid;grid-template-columns:1fr 18px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--c-line);font-size:14px}.sc .sw:first-of-type{border-top:0}
+.sc .sw .a{color:#b42318;text-decoration:line-through}.sc .sw .b{color:var(--c-teal);font-weight:700}
+.sc .ft{text-align:center;color:var(--c-mut);font-size:12px;margin-top:14px}
+</style>
+<style>
+.drop{border:2px dashed var(--pri);border-radius:22px;padding:34px 20px;text-align:center;background:var(--card);cursor:pointer}
+.drop.on{background:var(--soft)}.drop b{font-size:20px;display:block;margin-bottom:6px}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.chips button[aria-pressed=true]{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.modal{position:fixed;inset:0;background:rgba(10,12,30,.55);z-index:30;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) 16px 40px}
+.modal .box{max-width:620px;margin:0 auto;background:var(--bg);border-radius:22px;padding:16px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+</style>
+
+
+
+<style>
+.lg{width:100%;height:100%;display:block}
+.hero-top{margin-top:max(10px,env(safe-area-inset-top,0px));background:var(--brand);color:#fff;border-radius:26px;padding:20px 22px;display:flex;gap:16px;align-items:center;box-shadow:0 10px 30px rgba(91,61,245,.28);position:relative;overflow:hidden}
+.hero-top::after{content:"";position:absolute;inset-inline-start:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero-top .mark{width:64px;height:64px;flex:none;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.25);background:#fff2}
+.hero-top h1{margin:0;font-size:28px;line-height:1.1;color:#fff}
+.hero-top p{margin:4px 0 0;opacity:.95;font-weight:500}
+.hero-top .btn{margin-inline-start:auto;background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.45);position:relative;z-index:1}
+.hero-top .btn:hover{background:rgba(255,255,255,.32)}
+.tabs.seg{background:var(--soft);border-radius:16px;padding:5px;display:inline-flex;gap:4px;margin:18px 0 8px}
+.tabs.seg .tab{border:0;background:transparent;border-radius:12px;padding:9px 20px}
+.tabs.seg .tab[aria-selected=true]{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(91,61,245,.35)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+@media(max-width:640px){.steps{grid-template-columns:1fr}.hero-top{flex-wrap:wrap}.hero-top h1{font-size:24px}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow)}
+.step i{font-style:normal;flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center}
+.step b{display:block}.step span{color:var(--mut);font-size:13.5px}
+.drop{display:block;background:var(--card);border:2px dashed var(--pri);padding:40px 20px}
+.drop .ic{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:28px}
+.btn.pri{background:var(--brand);border:0;color:#fff}
+.card{border-radius:20px}
+.foot{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mut);font-size:13px;margin:36px 0 0}
+.foot .lg{width:26px;height:26px;flex:none}
+th{background:var(--soft)}
+.bar i{background:var(--brand)}
+.hint b{color:var(--ink)}
+</style>
+<div class="wrap">
+  <header class="hero-top"><div class="mark"><svg class="lg" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" ><defs><linearGradient id="kbg" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#5b3df5"/><stop offset="0.5" stop-color="#e8408f"/><stop offset="1" stop-color="#ffa63d"/></linearGradient><linearGradient id="ksn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6bd"/><stop offset="1" stop-color="#ffb02e"/></linearGradient><clipPath id="kcp"><rect width="120" height="120" rx="32"/></clipPath><clipPath id="kup"><rect width="120" height="84"/></clipPath></defs><rect width="120" height="120" rx="32" fill="url(#kbg)"/><g clip-path="url(#kcp)"><g stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".9" clip-path="url(#kup)"><line x1="60.0" y1="26.0" x2="60.0" y2="14.0"/><line x1="83.5" y1="27.9" x2="88.2" y2="19.0"/><line x1="36.5" y1="27.9" x2="31.8" y2="19.0"/><line x1="108.9" y1="54.2" x2="118.3" y2="50.8"/><line x1="11.1" y1="54.2" x2="1.7" y2="50.8"/></g><g clip-path="url(#kup)"><g transform="translate(0 9)"><path d="M37 56v16q23 15 46 0V56l-23 10z" fill="url(#ksn)"/><path d="M60 26l42 19-42 19-42-19z" fill="url(#ksn)"/><path d="M60 26l42 19-42 19-42-19z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><path d="M102 45v19" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="102" cy="68" r="4.2" fill="#fff"/></g></g><rect y="84" width="120" height="40" fill="#fff" fill-opacity=".18"/></g></svg></div><div><h1>כוננות עם שחר</h1><p>מחולל שקופיות לישיבה פדגוגית</p></div><button class="btn sm" id="reset" hidden>קובץ חדש</button></header>
+  <main id="app"></main>
+  <div class="foot"><svg class="lg" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" ><defs><linearGradient id="kbg" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#5b3df5"/><stop offset="0.5" stop-color="#e8408f"/><stop offset="1" stop-color="#ffa63d"/></linearGradient><linearGradient id="ksn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6bd"/><stop offset="1" stop-color="#ffb02e"/></linearGradient><clipPath id="kcp"><rect width="120" height="120" rx="32"/></clipPath><clipPath id="kup"><rect width="120" height="84"/></clipPath></defs><rect width="120" height="120" rx="32" fill="url(#kbg)"/><g clip-path="url(#kcp)"><g stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-opacity=".9" clip-path="url(#kup)"><line x1="60.0" y1="26.0" x2="60.0" y2="14.0"/><line x1="83.5" y1="27.9" x2="88.2" y2="19.0"/><line x1="36.5" y1="27.9" x2="31.8" y2="19.0"/><line x1="108.9" y1="54.2" x2="118.3" y2="50.8"/><line x1="11.1" y1="54.2" x2="1.7" y2="50.8"/></g><g clip-path="url(#kup)"><g transform="translate(0 9)"><path d="M37 56v16q23 15 46 0V56l-23 10z" fill="url(#ksn)"/><path d="M60 26l42 19-42 19-42-19z" fill="url(#ksn)"/><path d="M60 26l42 19-42 19-42-19z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/><path d="M102 45v19" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="102" cy="68" r="4.2" fill="#fff"/></g></g><rect y="84" width="120" height="40" fill="#fff" fill-opacity=".18"/></g></svg><span>כל הזכויות שמורות לניראל ממן</span></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},2800)}
+const norm=v=>String(v==null?'':v).trim();
+const SKIP=/נוכחות|ממוצע|היעדרות|איחור|טלפון|נייד|תאריך|מגדר|מין|ת\.?ז|זהות|מספר|^מס|מחנך|הערה|שכבה|כתובת|דוא|מייל|סטטוס|ציון משוקלל|רמת מעקב/;
+const REFRAME=[['אני לא טוב/ה בזה','אני עדיין לומד/ת את זה'],['זה קשה מדי','זה יקח קצת זמן'],['אני טועה כל הזמן','טעויות מקדמות אותי']];
+const REC={
+ a:{n:'לימודי',low:['מבדק הצלחה','תגבור לימודי','מיומנויות למידה','מרתון לימודי'],mid:['חיזוק ממוקד בנושא הקשה, תוך שימוש בחוזקות התלמיד/ה כמנוף'],hi:['העשרה ואתגר, חונכות עמיתים']},
+ e:{n:'רגשי והתנהגותי',low:['שיחה אישית (פרקטיקה 7)','מבוגר משמעותי (פרקטיקה 18)','ביקור בית (פרקטיקה 8)','חוויות הצלחה (פרקטיקה 1)','תוכנית אישית'],mid:['חוויות הצלחה קטנות ושיחה אישית אחת בחודש'],hi:['שימור, מתן אחריות ותפקידי הובלה']},
+ s:{n:'חברתי ושייכות',low:['שילוב מעגלים (פרקטיקה 9)','גבולות ברורים','ישיבת צוות'],mid:['שילוב בפעילות מגבשת וחיזוק קשר עם חבר/ה אחד/ת בכיתה'],hi:['תפקיד חברתי בכיתה, מנהיגות והובלה']}
+};
+const LOGO_B64='image/png;base64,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';
+const LVN={bad:'אינטנסיבי (אדום)',warn:'בינוני (צהוב)',ok:'שגרתי (ירוק)'};
+const LVC={bad:['B42318','FDE8E6'],warn:['B54708','FFF4D6'],ok:['067647','E8F7EF']};
+const TEMPLATE_HEAD=["מס'","שם התלמיד/ה","רמת תפקוד לימודי (1-5)","רמת תפקוד רגשי/התנהגותי (1-5)","רמת השתלבות חברתית (1-5)","ציון משוקלל הוליסטי","רמת מעקב נדרשת","תחום לימודי ופדגוגי (פירוט)","תחום רגשי והתנהגותי (פירוט)","תחום חברתי ושייכות (פירוט)","רקע, משפחה ונוכחות","חוזקות, תחומי עניין ומשאבים","צומת מעקב א' (תחילת שנה) - מטרות ומענה","צומת מעקב ב' (אמצע שנה) - עדכון דינמי","החלטות ישיבה פדגוגית"];
+
+function loadScript(u){return new Promise(res=>{const e=document.createElement('script');e.src=u;e.onload=()=>res(true);e.onerror=()=>res(false);document.head.appendChild(e)})}
+async function ensure(test,urls){if(test())return true;for(const u of urls){await loadScript(u);if(test())return true}return false}
+const ensureJszip=()=>ensure(()=>!!window.JSZip,['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js','https://unpkg.com/jszip@3.10.1/dist/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js']);
+const ensurePptx=()=>ensure(()=>!!window.PptxGenJS,['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js']);
+const ensureXlsx=()=>ensure(()=>!!window.XLSX,['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']);
+let mode='before',S=null,students=[],view={cls:'',q:''};
+
+/* ---------- parsing ---------- */
+function kind(h){
+  if(!h)return '';
+  if(/\(1-5\)/.test(h)){if(/לימוד/.test(h))return 'sa';if(/רגש/.test(h))return 'se';if(/חבר/.test(h))return 'ss'}
+  if(/שם פרטי/.test(h))return 'first';if(/שם משפחה/.test(h))return 'last';
+  if(/שם התלמיד|שם תלמיד|^שם$|שם מלא/.test(h))return 'name';
+  if(/^(כיתה|קבוצה)/.test(h))return 'cls';
+  if(/ציון משוקלל|רמת מעקב/.test(h))return 'skip';
+  if(/תחום לימודי/.test(h))return 'tL';if(/תחום רגשי/.test(h))return 'tE';if(/תחום חברתי/.test(h))return 'tS';
+  if(/רקע/.test(h))return 'tB';if(/חוזקות/.test(h))return 'tW';if(/חלום/.test(h))return 'tD';
+  if(/צומת.*א/.test(h))return 'nA';if(/צומת.*ב/.test(h))return 'nB';
+  if(/החלט|סיכום ישיבה|פרוטוקול/.test(h))return 'dec';
+  if(/^מקצוע|שם מקצוע/.test(h))return 'subj';if(/^ציון( סופי)?$/.test(h))return 'grade';
+  return 'x';
+}
+function hdrIdx(rows){for(let i=0;i<Math.min(15,rows.length);i++){const k=rows[i].map(c=>kind(norm(c)));if(k.includes('name')||(k.includes('first')&&k.includes('last')))return i}return -1}
+function sheetClass(rows,hi,name){const t=norm(rows[0]&&rows[0][0]);const m=t.match(/כיתה\s+(.+?)\s*(\(|$)/);if(m&&hi>0)return m[1].trim();return /^(Sheet|גיליון)\s*\d*$/i.test(name)?'':name}
+function score(v){const n=parseFloat(norm(v).replace(',','.'));return n>=1&&n<=5?n:null}
+function parse(wb){
+  const out=[],subjects={};let found=0;
+  wb.SheetNames.forEach(sn=>{
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true}).filter(r=>r.some(c=>norm(c)!==''));
+    const hi=hdrIdx(rows);if(hi<0)return;
+    const H=rows[hi].map(norm),K=H.map(kind),idx=k=>K.indexOf(k);
+    const defCls=sheetClass(rows,hi,sn);const long=idx('subj')>=0&&idx('grade')>=0;
+    const byName={};
+    rows.slice(hi+1).forEach(r=>{
+      let nm=idx('name')>=0?norm(r[idx('name')]):(norm(r[idx('first')])+' '+norm(r[idx('last')])).trim();
+      if(!nm||/^\d+$/.test(nm))return;
+      const cls=idx('cls')>=0?norm(r[idx('cls')]):defCls;
+      const key=cls+'|'+nm;let st=byName[key];
+      if(!st){st={name:nm,cls,m:{},t:{},nA:'',nB:'',dec:'',raw:{}};byName[key]=st;out.push(st);found++}
+      ['sa','se','ss'].forEach(k=>{if(idx(k)>=0){const v=score(r[idx(k)]);if(v!=null)st.m[k]=v}});
+      [['tL','L'],['tE','E'],['tS','S'],['tB','B'],['tW','W'],['tD','D']].forEach(([k,d])=>{if(idx(k)>=0&&norm(r[idx(k)]))st.t[d]=norm(r[idx(k)])});
+      ['nA','nB','dec'].forEach(k=>{if(idx(k)>=0&&norm(r[idx(k)]))st[k]=norm(r[idx(k)])});
+      if(long){const sj=norm(r[idx('subj')]);if(sj){st.raw[sj]=r[idx('grade')];subjects[sj]=subjects[sj]!==undefined?subjects[sj]:!SKIP.test(sj)}}
+      else H.forEach((h,i)=>{if(K[i]==='x'&&h){const v=r[i];st.raw[h]=v;if(subjects[h]===undefined)subjects[h]=false;const t=norm(v);if(!SKIP.test(h)&&(/פטור/.test(t)||(t!==''&&!isNaN(parseFloat(t)))))subjects[h]=true}});
+    });
+  });
+  return {students:out,subjects,found};
+}
+function val(v,pass){const t=norm(v);if(t==='')return {st:'miss'};if(/פטור|לא רלוונטי|^-+$/.test(t))return {st:'ex'};const n=parseFloat(t.replace(',','.'));if(isNaN(n)||n<=0)return {st:'miss'};return n>=pass?{st:'ok',g:n}:{st:'fail',g:n}}
+function derive(){
+  const pass=+S.pass||56;
+  students.forEach(st=>{
+    const vs=['sa','se','ss'].map(k=>st.m[k]).filter(v=>v!=null);
+    st.hs=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;
+    st.level=st.hs==null?null:st.hs<=2.5?'bad':st.hs<=3.7?'warn':'ok';
+    st.rows=st.pre?st.pre.filter(r=>S.subjects[r.n]):Object.keys(st.raw).filter(k=>S.subjects[k]).map(k=>({n:k,...val(st.raw[k],pass)})).filter(r=>r.st!=='ex');
+    st.hasB=st.rows.length>0;st.done=st.rows.filter(r=>r.st==='ok').length;st.total=st.rows.length;
+    st.pct=st.total?Math.round((st.pre?st.rows.reduce((a,r)=>a+r.p,0):st.done*100)/st.total):0;st.need=st.rows.filter(r=>r.st!=='ok');
+  });
+}
+
+const lbl={L:'תחום לימודי ופדגוגי',E:'תחום רגשי והתנהגותי',S:'תחום חברתי ושייכות',B:'רקע, משפחה ונוכחות',dec:'החלטות הישיבה',nA:'צומת א',nB:'צומת ב'};
+function xt(el){return Array.from(el.getElementsByTagName('a:p')).map(p=>Array.from(p.getElementsByTagName('a:t')).map(t=>t.textContent).join('')).join('\n').trim()}
+async function pptxItems(zip){
+  const rels={};const rx=new DOMParser().parseFromString(await zip.file('ppt/_rels/presentation.xml.rels').async('string'),'text/xml');
+  Array.from(rx.getElementsByTagName('Relationship')).forEach(r=>rels[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const px=new DOMParser().parseFromString(await zip.file('ppt/presentation.xml').async('string'),'text/xml');
+  const ids=Array.from(px.getElementsByTagName('p:sldId')).map(e=>e.getAttribute('r:id'));
+  const slides=[];
+  for(const id of ids){const t=(rels[id]||'').replace(/^\/?(ppt\/)?/,'');const f=zip.file('ppt/'+t);if(!f)continue;
+    const doc=new DOMParser().parseFromString(await f.async('string'),'text/xml');const items=[];
+    Array.from(doc.getElementsByTagName('*')).forEach(el=>{
+      if(el.nodeName==='p:sp'){const x=xt(el);if(x)items.push({t:x})}
+      else if(el.nodeName==='a:tbl'){items.push({tbl:Array.from(el.getElementsByTagName('a:tr')).map(tr=>Array.from(tr.getElementsByTagName('a:tc')).map(tc=>xt(tc)))})}});
+    slides.push(items)}
+  return slides;
+}
+const lvl3=v=>/גבוה/.test(v)?4:/חלקי|בינוני/.test(v)?3:/נמוכ/.test(v)?2:null;
+function clsOf(txt){const part=String(txt).split('·').map(x=>x.trim()).find(x=>/\d/.test(x)&&!/מחזור|%|\//.test(x)&&!/^\d/.test(x));return part||''}
+async function parsePptx(file_ab){
+  const zip=await JSZip.loadAsync(file_ab);const slides=await pptxItems(zip);
+  const map={},out=[],subjects={};
+  const get=(name,cls)=>{name=name.replace(/\s+/g,' ').trim();const k=name;let st=map[k];if(!st){st={name,cls:cls||'',m:{},t:{},nA:'',nB:'',dec:'',raw:{}};map[k]=st;out.push(st)}if(cls&&!st.cls)st.cls=cls;return st};
+  slides.forEach(items=>{
+    const texts=items.filter(i=>i.t).map(i=>i.t),tbls=items.filter(i=>i.tbl).map(i=>i.tbl);
+    // mapping table
+    const mt=tbls.find(t=>t[0]&&t[0].some(c=>/שם התלמיד|שם תלמיד/.test(c))&&t[0].some(c=>/לימודי|רגשי|חברתי/.test(c)));
+    if(mt){const H=mt[0],ix=re=>H.findIndex(c=>re.test(c));const cls=clsOf(texts.find(x=>/מיפוי/.test(x))||'')||'';
+      mt.slice(1).forEach(r=>{const nm=r[ix(/שם/)];if(!nm)return;const st=get(nm,cls);[['sa',/לימודי/],['se',/רגשי/],['ss',/חברתי/]].forEach(([k,re])=>{const v=score(r[ix(re)]);if(v!=null)st.m[k]=v});
+        const dc=ix(/החלט/);if(dc>=0&&r[dc]&&r[dc].trim())st.dec=r[dc].trim()});return}
+    if(!texts.length)return;
+    const name=texts[0];
+    // slides generated by this tool: card labels
+    const lab=Object.keys(lbl).filter(k=>texts.some(x=>x.startsWith(lbl[k])));
+    if(lab.length>=2&&texts[1]&&/·/.test(texts[1])){
+      const st=get(name,clsOf(texts[1]));
+      texts.forEach((x,i)=>{Object.keys(lbl).forEach(k=>{if(x.startsWith(lbl[k])&&texts[i+1]&&!Object.values(lbl).some(l=>texts[i+1].startsWith(l))&&texts[i+1]!=='—'){const body=texts[i+1];if(k==='dec'){if(!/לא הוזנו|הרחבה, מענים/.test(body))st.dec=body}else if(k==='nA'||k==='nB')st[k]=body;else st.t[k]=body}});
+        if(/^חוזקות ומשאבים:/.test(x)){const w=x.replace(/^חוזקות ומשאבים:\s*/,'');if(w&&w!=='—')st.t.W=w}});
+      [['תפקוד לימודי','sa'],['תפקוד רגשי והתנהגותי','se'],['השתלבות חברתית','ss']].forEach(([l,k])=>{const i=texts.indexOf(l);if(i>=0){const v=score(texts[i+1]);if(v!=null)st.m[k]=v}});
+      return}
+    // חליפות bagrut slide
+    const bt=tbls.find(t=>t[0]&&t[0].includes('מקצוע')&&t[0].includes('הושלם'));
+    if(bt&&texts[1]&&/מחזור/.test(texts[1])){
+      const st=get(name,clsOf(texts[1]));const H=bt[0];st.pre=[];
+      bt.slice(1).forEach(r=>{const n=r[H.indexOf('מקצוע')],pv=parseFloat(String(r[H.indexOf('הושלם')]).replace('%',''))||0,note=r[H.indexOf('חסר')]||'';if(!n)return;st.pre.push({n,p:pv,st:pv>=100?'ok':'miss',note});subjects[n]=true});
+      const bg=texts.find(x=>/^רקע התלמיד/.test(x));if(bg)st.t.B=bg.replace(/^רקע התלמיד\s*\n?/,'').trim();
+      return}
+    // חליפות status slide
+    if(texts[1]&&/מצב נוכחי/.test(texts[1])){
+      const st=get(name,clsOf(texts[1]));
+      const sm=tbls.find(t=>t.some(r=>r.includes('מוטיבציה')||r.includes('יכולת')));
+      if(sm){sm.forEach(r=>{if(r.includes('יכולת')&&st.m.sa==null){const v=lvl3(r[0]);if(v)st.m.sa=v}if(r.includes('מוטיבציה')&&st.m.se==null){const v=lvl3(r[0]);if(v)st.m.se=v}})}
+      const rc=texts.find(x=>/^המלצות/.test(x));if(rc)st.recText=rc.replace(/^המלצות\s*\n?/,'').trim();
+      const nt=tbls.find(t=>t[0]&&t[0].includes('מה כתב המורה'));
+      if(nt){const H=nt[0];const L=nt.slice(1).map(r=>{const n=r[H.indexOf('מקצוע')],w=r[H.indexOf('מה כתב המורה')];return n&&w&&w!=='—'?n+': '+w:''}).filter(Boolean);if(L.length&&!st.t.L)st.t.L=L.join('\n');
+        const dd=nt.slice(1).map(r=>{const n=r[H.indexOf('מקצוע')],d=r[H.indexOf('החלטה')];return n&&d&&d.trim()?n+': '+d.trim():''}).filter(Boolean);if(dd.length)st.dec=(st.dec?st.dec+'\n':'')+dd.join('\n')}
+      const dx=texts.find(x=>/^החלטת ישיבת עומק/.test(x));if(dx){const d=dx.replace(/^החלטת ישיבת עומק\s*\n?/,'').trim();if(d&&!/טרם נקבעה/.test(d))st.dec=(st.dec?st.dec+'\n':'')+d}
+      const ad=texts.find(x=>/^התאמות:/.test(x));if(ad&&!st.t.E)st.t.E='';
+    }
+  });
+  return {students:out,subjects,found:out.length};
+}
+function finish(r,fileName){
+  if(!r.found){toast('לא זוהו תלמידים בקובץ. ודאו שיש בו עמודה/שקופית עם שם התלמיד/ה');return}
+  S={file:fileName,subjects:r.subjects,pass:56};students=r.students;
+  students.sort((a,b)=>a.cls.localeCompare(b.cls,'he'));derive();view={cls:'',q:''};render();
+}
+async function load(file){
+  if(!(await ensureXlsx())&&!/\.pptx$/i.test(file.name)){showMsg('ספריית האקסל לא נטענה','בדקו חיבור לאינטרנט ורעננו את העמוד.');return}
+  const rd=new FileReader();rd.onerror=()=>toast('לא הצלחתי לקרוא את הקובץ');
+  rd.onload=async e=>{
+    const ab=e.target.result;const u8=new Uint8Array(ab.slice(0,4));const isZip=u8[0]===0x50&&u8[1]===0x4b;
+    try{
+      if(isZip&&await ensureJszip()){const zip=await JSZip.loadAsync(ab);
+        if(zip.file('ppt/presentation.xml')){finish(await parsePptx(ab),file.name);return}}
+      finish(parse(XLSX.read(ab,{type:'array'})),file.name);
+    }catch(err){console.error(err&&err.stack||err);toast('סוג הקובץ לא נתמך. אפשר להעלות אקסל, CSV או מצגת PowerPoint (pptx)')}};
+  rd.readAsArrayBuffer(file);
+}
+function visible(){const q=view.q.trim();return students.filter(s=>(!view.cls||s.cls===view.cls)&&(!q||s.name.includes(q)))}
+const needTxt=r=>r.p!=null?(r.p+'% הושלם'+(r.note?' · חסר: '+r.note:'')):r.st==='fail'?'ציון '+r.g+' – לשפר':'חסר ציון';
+function recs(st){return [['sa','a'],['se','e'],['ss','s']].map(([k,d])=>{const v=st.m[k];if(v==null)return null;const R=REC[d];return {n:R.n,v,items:v<=2?R.low:v===3?R.mid:R.hi}}).filter(Boolean)}
+const lvTxt=l=>({bad:'רמת מעקב אינטנסיבית: תוכנית אישית, שיתוף יועצת והורים ומעקב שבועי.',warn:'רמת מעקב בינונית: חיזוק ממוקד תוך מינוף החוזקות, מעקב אחת לחודשיים.',ok:'רמת מעקב שגרתית: שימור, עידוד והזדמנויות לצמיחה.'}[l]||'');
+
+/* ---------- PPTX ---------- */
+function buildPptx(list){
+  const P=new PptxGenJS();P.layout='LAYOUT_WIDE';P.rtlMode=true;P.title='שקופיות לישיבה פדגוגית';
+  const NAVY='1B2559',IND='5B3DF5',TEAL='0E7490',AMB='FFA63D',LOGO=LOGO_B64,CARD='F3F4F8',LINE='E4E6F0',MUT='667085',F='Heebo';
+  const T=(s,text,o)=>s.addText(text,Object.assign({fontFace:F,rtlMode:true,align:'right',isTextBox:true,margin:0,valign:'top',color:NAVY},o));
+  const fs=(t,big,mid,small)=>{const n=String(t||'').length;return n>300?small:n>170?mid:big};
+  const after=mode==='after';
+  const tag=after?'אחרי ישיבה פדגוגית':'לפני ישיבה פדגוגית';
+  const header=(s,title,sub)=>{
+    s.background={color:'FFFFFF'};
+    s.addShape(P.ShapeType.rect,{x:0,y:0,w:13.33,h:0.95,fill:{color:NAVY},line:{color:NAVY}});
+    s.addImage({data:LOGO,x:12.15,y:0.14,w:0.68,h:0.68});
+    T(s,title,{x:5.4,y:0.2,w:6.6,h:0.55,fontSize:26,bold:true,color:'FFFFFF',valign:'middle'});
+    T(s,sub,{x:0.45,y:0.2,w:5.6,h:0.55,fontSize:14,color:AMB,align:'left',valign:'middle'});
+  };
+  const card=(s,x,y,w,h,title,text,o)=>{o=o||{};
+    s.addShape(P.ShapeType.roundRect,{x,y,w,h,fill:{color:o.fill||CARD},line:{color:o.line||LINE,width:1,dashType:o.dash?'dash':'solid'},rectRadius:0.1});
+    T(s,title,{x:x+0.15,y:y+0.1,w:w-0.3,h:0.3,fontSize:13,bold:true,color:o.tc||IND});
+    T(s,text||'—',{x:x+0.15,y:y+0.45,w:w-0.3,h:h-0.55,fontSize:o.fs||fs(text,16,14,12),color:text?NAVY:MUT});
+  };
+  // class overview slides
+  const classes=[...new Set(list.map(s=>s.cls))];
+  classes.forEach(c=>{
+    const L=list.filter(s=>s.cls===c),hasM=L.some(s=>s.hs!=null),hasB=L.some(s=>s.hasB);
+    for(let p=0;p<L.length;p+=12){
+      const s=P.addSlide();header(s,'סקירת כיתה'+(c?' · '+c:''),tag+(L.length>12?' · '+(p/12+1)+'/'+Math.ceil(L.length/12):''));
+      const hd=(t)=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:IND},align:'center',fontFace:F,rtlMode:true,fontSize:12}});
+      const cols=[['רמת מעקב',2.2],['ציון',1.0],['חברתי',1.0],['רגשי',1.0],['לימודי',1.0]];if(hasB)cols.push(['בגרות',1.3]);cols.push(['שם התלמיד/ה',4.0]);
+      const rows=[cols.map(x=>hd(x[0]))];
+      const sc=v=>{const col=v==null?'':v<=2?'FDE8E6':v<=3?'FFF4D6':'E8F7EF';return {text:v==null?'':String(v),options:{align:'center',fontFace:F,fontSize:12,fill:col?{color:col}:undefined,color:NAVY,bold:true}}};
+      L.slice(p,p+12).forEach(st=>{
+        const r=[{text:st.level?LVN[st.level]:'טרם מופה',options:{align:'center',fontFace:F,rtlMode:true,fontSize:11,bold:true,color:st.level?LVC[st.level][0]:MUT,fill:st.level?{color:LVC[st.level][1]}:undefined}},
+          {text:st.hs==null?'':st.hs.toFixed(2),options:{align:'center',fontFace:F,fontSize:12,color:NAVY,bold:true}},sc(st.m.ss),sc(st.m.se),sc(st.m.sa)];
+        if(hasB)r.push({text:st.hasB?(st.need.length?'חסרים '+st.need.length:'הושלם'):'',options:{align:'center',fontFace:F,rtlMode:true,fontSize:11,color:st.need.length?'B42318':'067647',bold:true}});
+        r.push({text:st.name,options:{align:'right',fontFace:F,rtlMode:true,fontSize:13,bold:true,color:NAVY}});
+        rows.push(r);
+      });
+      s.addTable(rows,{x:0.5,y:1.2,w:12.33,colW:cols.map(x=>x[1]*12.33/cols.reduce((a,b)=>a+b[1],0)),rowH:0.42,border:{type:'solid',color:LINE,pt:1}});
+      if(!hasM)T(s,'טרם הוזן מיפוי הוליסטי (ציונים 1-5)',{x:0.5,y:6.9,w:12.33,h:0.3,fontSize:11,color:MUT});
+    }
+  });
+  // per-student slides
+  list.forEach(st=>{
+    const sub=(st.cls||'')+' · '+tag;
+    let s=P.addSlide();header(s,st.name,sub);
+    const defs=[['sa','תפקוד לימודי'],['se','תפקוד רגשי והתנהגותי'],['ss','השתלבות חברתית']];
+    defs.forEach(([k,l],i)=>{const x=9.93-i*3.14,v=st.m[k];const col=v==null?[MUT,CARD]:v<=2?LVC.bad:v===3?LVC.warn:LVC.ok;
+      s.addShape(P.ShapeType.roundRect,{x,y:1.15,w:2.9,h:1.25,fill:{color:col[1]},line:{color:col[1]},rectRadius:0.1});
+      T(s,l,{x:x+0.1,y:1.22,w:2.7,h:0.3,fontSize:13,bold:true,color:col[0],align:'center'});
+      T(s,v==null?'—':String(v),{x:x+0.1,y:1.5,w:2.7,h:0.8,fontSize:38,bold:true,color:col[0],align:'center',valign:'middle'})});
+    const lc=st.level?LVC[st.level]:[MUT,CARD];
+    s.addShape(P.ShapeType.roundRect,{x:0.51,y:1.15,w:2.9,h:1.25,fill:{color:NAVY},line:{color:NAVY},rectRadius:0.1});
+    T(s,'ציון הוליסטי',{x:0.6,y:1.22,w:2.7,h:0.3,fontSize:13,bold:true,color:AMB,align:'center'});
+    T(s,st.hs==null?'—':st.hs.toFixed(2),{x:0.6,y:1.5,w:2.7,h:0.55,fontSize:30,bold:true,color:'FFFFFF',align:'center',valign:'middle'});
+    T(s,st.level?LVN[st.level]:'טרם מופה',{x:0.6,y:2.02,w:2.7,h:0.3,fontSize:12,bold:true,color:st.level?AMB:'CBD5E1',align:'center'});
+    card(s,6.77,2.55,6.06,1.95,'תחום לימודי ופדגוגי',st.t.L);
+    card(s,0.5,2.55,6.06,1.95,'תחום רגשי והתנהגותי',st.t.E);
+    card(s,6.77,4.62,6.06,1.95,'תחום חברתי ושייכות',st.t.S);
+    card(s,0.5,4.62,6.06,1.95,'רקע, משפחה ונוכחות (לצוות בלבד)',st.t.B,{tc:'B42318'});
+    s.addShape(P.ShapeType.roundRect,{x:0.5,y:6.68,w:12.33,h:0.62,fill:{color:'FFFBEB'},line:{color:'F5C57A',width:1},rectRadius:0.1});
+    T(s,'חוזקות ומשאבים: '+(st.t.W||'—'),{x:0.7,y:6.78,w:11.9,h:0.45,fontSize:13,color:'92400E',valign:'middle'});
+    // slide 2
+    s=P.addSlide();header(s,st.name,(st.cls||'')+' · המלצות והחלטות');
+    const R=recs(st);
+    const rtxt=R.length?R.map(r=>'● '+r.n+' ('+r.v+'): '+r.items.join(' · ')).join('\n')+(st.level?'\n\n'+lvTxt(st.level):''):(st.recText||null);
+    card(s,6.77,1.2,6.06,st.hasB?3.0:5.0,'המלצות לפי המיפוי',rtxt,{fs:rtxt&&rtxt.length>330?11:14});
+    if(st.hasB){
+      const bt=st.need.length?st.need.map(x=>'• '+x.n+': '+needTxt(x)).join('\n'):'הושלמו כל הרכיבים ✓';
+      card(s,6.77,4.35,6.06,2.0,'בגרויות: מה חסר ('+st.pct+'% הושלם)',bt,{fs:st.need.length>6?11:14,tc:TEAL})}
+    const dtxt=after?st.dec:null;
+    card(s,0.5,1.2,6.06,3.1,after?'החלטות הישיבה הפדגוגית':'החלטות הישיבה (למילוי בישיבה)',dtxt||(after?'לא הוזנו החלטות':'הרחבה, מענים, אחראים ומועדים'),{fill:after?'EEF0FF':'FFFFFF',line:IND,dash:!after,fs:dtxt?fs(dtxt,18,15,13):14});
+    card(s,0.5,4.42,3.0,2.2,'צומת א׳ (תחילת שנה)',st.nA,{fs:fs(st.nA,13,12,10)});
+    card(s,3.56,4.42,3.0,2.2,'צומת ב׳ (אמצע שנה)',st.nB,{fs:fs(st.nB,13,12,10)});
+  });
+  return P;
+}
+
+const FR={
+ a:{n:'בלימודים',low:['מבדק קצר שיעזור לנו לדעת מאיפה להתחיל','תגבורים בנושאים שהכי מאתגרים אותך','כלים ללמידה: איך לומדים חכם ובלי לחץ','מרתון למידה לקראת הבחינות'],mid:['חיזוק בנושא שמאתגר אותך, תוך שימוש בחוזקות שלך'],hi:['אתגרים והעשרה, ואולי גם הזדמנות לעזור לחבר/ה ללמוד']},
+ e:{n:'בתחושה ובהתנהגות',low:['שיחות אישיות עם המחנך/ת','מבוגר משמעותי בבית הספר שהוא כתובת בשבילך','חוויות הצלחה קטנות, צעד אחרי צעד','תוכנית אישית שנבנית איתך ולא בשבילך'],mid:['שיחה אישית פעם בחודש','חוויות הצלחה קטנות'],hi:['תפקיד אחריות שמתאים לך']},
+ s:{n:'בחברה ובשייכות',low:['מקום בקבוצה שבה תרגיש/י בנוח','פעילויות גיבוש בכיתה'],mid:['חיזוק הקשר עם חבר/ה בכיתה ושילוב בפעילות מגבשת'],hi:['תפקיד חברתי בכיתה והובלה']}
+};
+function friendly(st){
+  const out=[];[['sa','a'],['se','e'],['ss','s']].forEach(([k,d])=>{const v=st.m[k];if(v==null)return;const R=FR[d];out.push({n:R.n,items:v<=2?R.low:v===3?R.mid:R.hi})});
+  if(!out.length)out.push({n:'איך אנחנו איתך',items:['שיחה אישית עם המחנך/ת','בניית תוכנית ביחד, לפי מה שחשוב לך']});
+  return out;
+}
+function buildCards(list,withDec){
+  const P=new PptxGenJS();P.layout='LAYOUT_WIDE';P.rtlMode=true;P.title='כרטיסיות תלמידים';
+  const NAVY='1B2559',IND='5B3DF5',PINK='E8408F',AMB='FFA63D',SUN='FCD34D',CARD='F6F4FF',LINE='E4E6F0',OK='067647',F='Heebo',LOGO=LOGO_B64;
+  const T=(sl,t,o)=>sl.addText(t,Object.assign({fontFace:F,rtlMode:true,align:'right',isTextBox:true,margin:0,valign:'top',color:NAVY},o));
+  const head=(sl,title,name)=>{sl.background={color:'FFFFFF'};
+    sl.addShape(P.ShapeType.rect,{x:0,y:0,w:13.33,h:0.95,fill:{color:IND},line:{color:IND}});
+    sl.addShape(P.ShapeType.rect,{x:0,y:0.95,w:13.33,h:0.07,fill:{color:PINK},line:{color:PINK}});
+    sl.addImage({data:LOGO,x:12.2,y:0.14,w:0.68,h:0.68});
+    T(sl,title,{x:4.6,y:0.2,w:7.4,h:0.55,fontSize:26,bold:true,color:'FFFFFF',valign:'middle'});
+    T(sl,'הדף האישי של '+name,{x:0.5,y:0.2,w:4,h:0.55,fontSize:13,color:SUN,align:'left',valign:'middle'})};
+  const box=(sl,x,y,w,h,fill,line)=>sl.addShape(P.ShapeType.roundRect,{x,y,w,h,fill:{color:fill||CARD},line:{color:line||LINE,width:1},rectRadius:0.12});
+  const fsz=(n,a,b,c)=>n>8?c:n>5?b:a;
+  list.forEach(st=>{
+    const first=st.name.split(/\s+/)[0];
+    // 1 hero
+    let sl=P.addSlide();sl.background={color:IND};
+    sl.addShape(P.ShapeType.ellipse,{x:-1.5,y:4.6,w:5,h:5,fill:{color:PINK,transparency:55},line:{color:PINK,transparency:100}});
+    sl.addShape(P.ShapeType.ellipse,{x:9.8,y:-2,w:5,h:5,fill:{color:AMB,transparency:60},line:{color:AMB,transparency:100}});
+    sl.addImage({data:LOGO,x:11.9,y:0.4,w:0.95,h:0.95});
+    T(sl,'הדף האישי שלך',{x:5.5,y:0.55,w:6.2,h:0.5,fontSize:18,color:SUN,bold:true});
+    T(sl,'היי '+first,{x:5.2,y:1.6,w:7.6,h:1.3,fontSize:66,bold:true,color:'FFFFFF'});
+    T(sl,'זה המקום שלך: איפה את/ה עומד/ת, מה החוזקות שלך, ומה אנחנו עושים כדי שתגיע/י לחלום.',{x:5.2,y:3.1,w:7.6,h:1.2,fontSize:22,color:'EDE9FF'});
+    if(st.hasB){
+      sl.addChart(P.charts.DOUGHNUT,[{name:'התקדמות',labels:['הושלם','נשאר'],values:[st.pct,100-st.pct]}],{x:0.7,y:1.5,w:4.2,h:4.2,holeSize:72,chartColors:[SUN,'8F7BFF'],showLegend:false,showValue:false,showPercent:false,showLabel:false,dataBorder:{pt:0,color:IND}});
+      T(sl,st.pct+'%',{x:0.7,y:3.0,w:4.2,h:1.2,fontSize:54,bold:true,color:'FFFFFF',align:'center',valign:'middle'});
+      T(sl,st.need.length?('מהדרך לתעודה כבר מאחורייך. נשארו '+st.need.length+' צעדים.'):'כל הכבוד! הושלמה כל הדרך לתעודה.',{x:5.2,y:5.4,w:7.6,h:0.8,fontSize:20,bold:true,color:SUN})}
+    // 2 route
+    if(st.hasB){
+      sl=P.addSlide();head(sl,'הדרך שלך לתעודה',first);
+      const done=st.rows.filter(r=>r.st==='ok');
+      box(sl,6.77,1.35,6.06,5.6,'E8F7EF','BFE5D1');box(sl,0.5,1.35,6.06,5.6,'FFF4D6','F5C57A');
+      T(sl,'מה כבר הושלם ✓',{x:6.97,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:OK});
+      T(sl,done.length?done.slice(0,10).map(x=>'✓  '+x.n+(x.g!=null?' · '+x.g:'')).join('\n'):'כל צעד מתחיל באחד. אנחנו כאן כדי לעזור.',{x:6.97,y:2.1,w:5.7,h:4.7,fontSize:fsz(done.length,22,19,16),paraSpaceAfter:10});
+      T(sl,'הצעדים שנשארו',{x:0.7,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:'B54708'});
+      T(sl,st.need.length?st.need.slice(0,9).map(x=>'•  '+x.n+(x.note?' ('+x.note.slice(0,45)+')':x.st==='fail'?' – אפשר לשפר':'')).join('\n'):'אין צעדים שנשארו. כל הכבוד!',{x:0.7,y:2.1,w:5.7,h:4.7,fontSize:fsz(st.need.length,22,19,16),paraSpaceAfter:10});
+    }
+    // 3 strengths + dream
+    sl=P.addSlide();head(sl,'החוזקות והחלום שלך',first);
+    const strengths=String(st.t.W||'').split(/[,\n،;]+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+    box(sl,6.77,1.35,6.06,5.6);T(sl,'החוזקות שלך',{x:6.97,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:IND});
+    if(strengths.length){let x=12.5,y=2.2;strengths.forEach(t=>{const w=Math.max(1.3,0.2*t.length+0.6);if(x-w<6.95){x=12.5;y+=0.7}
+      sl.addShape(P.ShapeType.roundRect,{x:x-w,y,w,h:0.52,fill:{color:IND},line:{color:IND},rectRadius:0.26});T(sl,t,{x:x-w,y,w,h:0.52,fontSize:15,bold:true,color:'FFFFFF',align:'center',valign:'middle'});x-=w+0.15})}
+    else T(sl,'את/ה מביא/ה לכיתה ולבית הספר דברים שאי אפשר ללמוד מספר. בשיחה האישית נגלה ביחד את החוזקות שלך.',{x:6.97,y:2.2,w:5.7,h:2,fontSize:18});
+    box(sl,0.5,1.35,6.06,5.6,'FEF3C7','F5C57A');T(sl,'החלום שלך',{x:0.7,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:'92400E'});
+    T(sl,st.t.D||'מה החלום שלך? בשיחה האישית עם המחנך/ת נכתוב אותו ביחד.',{x:0.7,y:2.1,w:5.7,h:1.3,fontSize:st.t.D?26:18,bold:!!st.t.D,color:'92400E'});
+    T(sl,'הצעדים הבאים:\n•  לסיים את מה שנשאר בדרך לתעודה\n•  לבדוק מה תנאי הקבלה למסלול שמעניין אותך\n•  לקבוע שיחה על המסלול שאחרי התיכון',{x:0.7,y:3.7,w:5.7,h:3,fontSize:16,color:'92400E',paraSpaceAfter:6});
+    // 4 responses
+    sl=P.addSlide();head(sl,'המענים שלך: איך אנחנו איתך',first);
+    const fr=friendly(st);const n=fr.length+(withDec&&st.dec?1:0);const cw=(12.33-(n-1)*0.25)/n;
+    fr.forEach((d,i)=>{const x=12.83-(i+1)*cw-i*0.25;box(sl,x,1.35,cw,5.6);
+      T(sl,d.n,{x:x+0.2,y:1.5,w:cw-0.4,h:0.5,fontSize:20,bold:true,color:IND});
+      T(sl,d.items.map(t=>'•  '+t).join('\n'),{x:x+0.2,y:2.15,w:cw-0.4,h:4.6,fontSize:n>3?19:22,paraSpaceAfter:14})});
+    if(withDec&&st.dec){const x=12.83-n*cw-(n-1)*0.25;box(sl,x,1.35,cw,5.6,'EEF0FF',IND);T(sl,'מה סיכמנו בישיבה',{x:x+0.2,y:1.5,w:cw-0.4,h:0.5,fontSize:20,bold:true,color:IND});T(sl,st.dec,{x:x+0.2,y:2.15,w:cw-0.4,h:4.6,fontSize:st.dec.length>260?12:15})}
+    // 5 reframes + people
+    sl=P.addSlide();head(sl,'איך מתקרבים לצעדים, ומי איתך',first);
+    box(sl,6.77,1.35,6.06,5.6);T(sl,'נגיד… במקום…',{x:6.97,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:IND});
+    T(sl,REFRAME.map(p=>'✗  '+p[0]+'\n✓  '+p[1]).join('\n\n')+'\n\nכשמאמינים שאפשר להתפתח, המוח באמת מתפתח. כל בחינה היא שלב בלמידה, לא פסק דין.',{x:6.97,y:2.1,w:5.7,h:4.7,fontSize:16,paraSpaceAfter:2});
+    box(sl,0.5,1.35,6.06,5.6,'EEF0FF');T(sl,'מי איתך בדרך',{x:0.7,y:1.5,w:5.7,h:0.45,fontSize:20,bold:true,color:IND});
+    T(sl,'המחנך/ת: שיחה אישית, תיאום תגבורים ועזרה בהגשות\n\nהיועצת: כשצריך מקום לדבר על הכול\n\nצוות השכבה: ליווי צמוד עד התעודה\n\nהדף אישי ונועד רק לך, ואינו כולל הערות צוות.',{x:0.7,y:2.1,w:5.7,h:4.7,fontSize:17});
+  });
+  return P;
+}
+async function cardsOut(list,filename){
+  toast('טוען רכיבים…');if(!(await ensurePptx())){showMsg('ספריית השקופיות לא נטענה','לא הצלחתי לטעון את רכיב יצירת המצגות. בדקו חיבור לאינטרנט ורעננו את העמוד. אם יש חסימת אינטרנט ברשת של בית הספר (סינון), נסו מרשת אחרת.');return}
+  if(!list.length){toast('אין תלמידים להפקה');return}
+  toast('מכין כרטיסיות…');
+  try{const withDec=!!($('#incDec')&&$('#incDec').checked);const P=buildCards(list,withDec);const buf=await P.write({outputType:'arraybuffer'});dl(filename,buf)}catch(e){console.error(e);toast('יצירת הכרטיסיות נכשלה')}
+}
+function safeName(f){const ext=(f.match(/\.[a-z]+$/i)||[''])[0];const k=/כרטיס/.test(f)?'student_cards':/דפים|דף_/.test(f)?'student_pages':/סיכום/.test(f)?'summary':/תבנית/.test(f)?'template':/שקופיות|ישיבה/.test(f)?'staff_slides':'file';return k+'_'+new Date().toISOString().slice(0,10)+ext}
+async function dl(filename,data){filename=safeName(filename);const t=/\.pptx$/.test(filename)?'application/vnd.openxmlformats-officedocument.presentationml.presentation':/\.xlsx$/.test(filename)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':/\.csv$/.test(filename)?'text/csv;charset=utf-8':'text/html;charset=utf-8';const u=URL.createObjectURL(new Blob([data],{type:t}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},1500);toast('הקובץ ירד לתיקיית ההורדות')}
+function showMsg(t,body,P){const m=document.createElement('div');m.className='modal';m.setAttribute('role','alertdialog');m.innerHTML='<div class="box"><div class="mh"><h2 style="margin:0">'+esc(t)+'</h2></div><p>'+esc(body)+'</p><div class="toolbar">'+(P?'<button class="btn pri" id="pm">פתיחת ההרשאות</button>':'')+'<button class="btn" id="ok">סגירה</button></div></div>';document.body.appendChild(m);m.querySelector('#ok').onclick=()=>m.remove();const b=m.querySelector('#pm');if(b)b.onclick=async()=>{try{await P.manage()}catch(e){toast('פתחו את תפריט ההרשאות של העמוד (ליד כפתור השיתוף)')}}}
+async function pptxOut(list,filename){
+  toast('טוען רכיבים…');if(!(await ensurePptx())){showMsg('ספריית השקופיות לא נטענה','לא הצלחתי לטעון את רכיב יצירת המצגות. בדקו חיבור לאינטרנט ורעננו את העמוד. אם יש חסימת אינטרנט ברשת של בית הספר (סינון), נסו מרשת אחרת.');return}
+  if(!list.length){toast('אין תלמידים להפקה');return}
+  if(mode==='after'&&!list.some(s=>s.dec))toast('לא נמצאו החלטות בקובץ: השקופיות ייצאו עם הערה "לא הוזנו החלטות"');
+  toast('מכין שקופיות…');
+  try{const P=buildPptx(list);const buf=await P.write({outputType:'arraybuffer'});dl(filename,buf)}catch(e){toast('יצירת המצגת נכשלה')}
+}
+async function xlsxOut(list,filename){
+  if(!(await ensureXlsx())){toast('ספריית האקסל לא נטענה');return}
+  const subs=Object.keys(S.subjects).filter(k=>S.subjects[k]);
+  const head=['שם','כיתה','לימודי','רגשי','חברתי','ציון הוליסטי','רמת מעקב','החלטות','בגרות %','מה חסר'].concat(subs);
+  const rows=[head].concat(list.map(s=>[s.name,s.cls,s.m.sa||'',s.m.se||'',s.m.ss||'',s.hs==null?'':+s.hs.toFixed(2),s.level?LVN[s.level]:'',s.dec,s.hasB?s.pct:'',s.need.map(x=>x.n+' ('+needTxt(x)+')').join(' | ')].concat(subs.map(k=>{const r=s.rows.find(x=>x.n===k);return !r?'':r.st==='ok'?r.g:r.st==='fail'?r.g+' (לשפר)':'חסר'}))));
+  const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'סיכום');
+  dl(filename,XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+}
+async function templateOut(){
+  if(!(await ensureXlsx())){toast('ספריית האקסל לא נטענה');return}
+  const ws=XLSX.utils.aoa_to_sheet([['מיפוי דינמי הוליסטי - כיתה (לדוגמה: י״א 1 אתגר)'],[],TEMPLATE_HEAD,[1,'שם תלמיד/ה',3,3,4]]);
+  ws['!cols']=TEMPLATE_HEAD.map((h,i)=>({wch:i<2?(i?24:6):i<7?16:34}));
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'מיפוי');
+  dl('תבנית_מיפוי_הוליסטי.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+}
+
+/* ---------- student card ---------- */
+function ring(p,sz){const r=52,c=2*Math.PI*r;return `<div class="ring" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--pri)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 60 60)"/></svg><b style="font-size:${sz>100?26:16}px">${p}%</b></div>`}
+function chip(st){if(st.level)return `<span class="chip ${st.level}">${LVN[st.level]}</span>`;return '<span class="chip none">טרם מופה</span>'}
+function bchip(st){return !st.hasB?'':st.need.length===0?'<span class="chip ok">בגרות הושלמה</span>':`<span class="chip ${st.pct>=60?'warn':'bad'}">חסרים ${st.need.length}</span>`}
+function cardHTML(st){
+  const first=st.name.split(/\s+/)[0];const r=52,cc=2*Math.PI*r;const done=st.rows.filter(x=>x.st==='ok');
+  const strengths=String(st.t.W||'').split(/[,\n،;]+/).map(x=>x.trim()).filter(Boolean);
+  let h=`<div class="sc"><div class="hero"><h3>היי ${esc(first)}</h3><p>זה המקום שלך: איפה את/ה עומד/ת, מה החוזקות שלך ומה הצעדים הבאים.</p>`;
+  if(st.hasB)h+=`<div class="hr"><svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="#fcd34d" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(cc*st.pct/100).toFixed(1)} ${cc.toFixed(1)}" transform="rotate(-90 60 60)"/></svg><div><b>${st.pct}%</b>${st.need.length?`מהדרך כבר מאחורייך. נשארו ${st.need.length} צעדים.`:'כל הכבוד! הושלמה כל הדרך.'}</div></div>`;
+  h+='</div>';
+  if(done.length)h+=`<div class="blk"><h4>מה כבר הושלם</h4>${done.map(x=>`<div class="it"><span class="dot o">✓</span><span class="n">${esc(x.n)}</span><span class="ok">${x.g!=null?esc(x.g):'הושלם'}</span></div>`).join('')}</div>`;
+  if(st.need.length)h+=`<div class="blk"><h4>הצעדים שנשארו</h4>${st.need.map(x=>`<div class="it"><span class="dot w">…</span><span class="n">${esc(x.n)}</span><em>${esc(needTxt(x))}</em></div>`).join('')}</div>`;
+  if(strengths.length)h+=`<div class="blk"><h4>החוזקות שלך</h4><div class="tags">${strengths.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`;
+  h+=`<div class="blk"><h4>איך מתקרבים לצעדים</h4>${REFRAME.map(p=>`<div class="sw"><span class="a">${esc(p[0])}</span><span>←</span><span class="b">${esc(p[1])}</span></div>`).join('')}<div style="color:var(--c-mut);font-size:13px;margin-top:8px">כשמאמינים שאפשר להתפתח, המוח באמת מתפתח. כל בחינה היא שלב בלמידה, לא פסק דין.</div></div>`;
+  h+=`<div class="blk"><h4>מי איתך בדרך</h4><div>המחנך/ת: שיחה אישית וליווי צמוד.</div><div>היועצת: כשצריך מקום לדבר.</div><div>צוות השכבה: איתך עד התעודה.</div></div><div class="ft">דף אישי</div></div>`;
+  return h;
+}
+function cardText(st){
+  const first=st.name.split(/\s+/)[0];
+  let t=`היי ${first} 👋\nהדף האישי שלך:\n`;
+  if(st.hasB)t+=st.pct+'% מהדרך כבר מאחורייך.\n'+(st.need.length?`\nהצעדים שנשארו:\n${st.need.map(x=>'• '+x.n+': '+needTxt(x)).join('\n')}\n`:'\nכל הכבוד, הושלמה כל הדרך!\n');
+  if(st.t.W)t+=`\nהחוזקות שלך: ${st.t.W}\n`;
+  return t+'\nאנחנו איתך. כל בחינה היא עוד שלב בלמידה.';
+}
+function cardsFile(list){
+  const css=document.querySelector('style').textContent;const sc=css.slice(css.indexOf('.sc{'),css.indexOf('</style>')>0?undefined:undefined).split(/\n\s*\.drop/)[0];
+  return '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>דפים אישיים</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet"><style>:root{--font:"Heebo",system-ui,Arial,sans-serif}body{margin:0;background:#f4f5fb;padding:16px;font-family:var(--font)}'+sc+'</style></head><body>'+list.map(st=>'<section style="page-break-after:always;padding:8px 0">'+cardHTML(st)+'</section>').join('')+'</body></html>';
+}
+
+/* ---------- views ---------- */
+const MODES={before:['לפני ישיבה פדגוגית','מעלים אקסל עם מיפוי ו/או ציוני בגרות. מקבלים מצגת: סקירת כיתה ושתי שקופיות לכל תלמיד, עם מקום מוכן לרישום ההחלטות בישיבה.'],after:['אחרי ישיבה פדגוגית','מעלים את אותו אקסל אחרי שהוספתם עמודה "החלטות ישיבה פדגוגית" (ואפשר לעדכן ציונים וצמתי מעקב). מקבלים מצגת מעודכנת לצוות עם ההחלטות, וגם כרטיסיית PowerPoint אישית לכל תלמיד עם המענים הפדגוגיים.']};
+function render(){
+  const app=$('#app');$('#reset').hidden=!S;
+  const tabs=`<div class="tabs seg" role="tablist">${Object.keys(MODES).map(k=>`<button class="tab" role="tab" aria-selected="${mode===k}" data-mode="${k}">${MODES[k][0]}</button>`).join('')}</div><p class="lead">${MODES[mode][1]}</p>`;
+  if(!S){
+    app.innerHTML=tabs+`<div class="steps"><div class="step"><i>1</i><div><b>בוחרים שלב</b><span>לפני או אחרי הישיבה הפדגוגית</span></div></div><div class="step"><i>2</i><div><b>מעלים אקסל</b><span>מיפוי הוליסטי ו/או ציוני בגרות</span></div></div><div class="step"><i>3</i><div><b>מורידים שקופיות</b><span>מצגת מוכנה לכל תלמיד</span></div></div></div><label class="drop" id="drop" tabindex="0"><div class="ic" aria-hidden="true">⬆</div><b>גררו קובץ אקסל לכאן או לחצו לבחירה</b><span class="hint">אקסל (xlsx, xls, csv), מצגת PowerPoint (pptx) כמו החליפות או הקובץ הקודם של הישיבה · כל סוגי הקבצים נתמכים</span><input type="file" id="file" hidden></label>
+    <div class="toolbar" style="margin-top:14px"><button class="btn" id="tpl">הורדת תבנית אקסל ריקה</button><span class="hint">התבנית כוללת את כל העמודות, כולל "החלטות ישיבה פדגוגית". הקובץ נקרא בדפדפן בלבד ולא נשמר.</span></div>`;
+    const d=$('#drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('on')});d.addEventListener('dragleave',()=>d.classList.remove('on'));d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('on');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+    d.addEventListener('keydown',e=>{if(e.key==='Enter')$('#file').click()});$('#file').addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0])});
+    bindCommon();return}
+  const classes=[...new Set(students.map(s=>s.cls))].filter(x=>x!=='');const list=visible();
+  const nDec=students.filter(s=>s.dec).length,nMap=students.filter(s=>s.hs!=null).length;
+  const subs=Object.keys(S.subjects);
+  app.innerHTML=tabs+`<div class="card"><b>${esc(S.file)}</b> · ${students.length} תלמידים · מיפוי הוליסטי: ${nMap} · החלטות ישיבה: ${nDec}${mode==='after'&&!nDec?'<div class="note" style="margin:10px 0 0">לא נמצאו החלטות. הוסיפו עמודה בשם "החלטות ישיבה פדגוגית" והעלו שוב.</div>':''}
+   ${subs.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">ציוני בגרות בקובץ (לבדוק שהזיהוי נכון)</summary><div class="maps"><div><label class="f" for="mPass">ציון עובר</label><input type="number" id="mPass" value="${esc(S.pass)}" min="0" max="100"></div></div><div class="chips">${subs.map(k=>`<button data-subj="${esc(k)}" aria-pressed="${S.subjects[k]}">${esc(k)}</button>`).join('')}</div></details>`:''}</div>
+   <div class="toolbar" style="margin-top:14px"><select id="fCls" style="max-width:220px" aria-label="כיתה"><option value="">כל הכיתות</option>${classes.map(c=>`<option ${view.cls===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input type="search" id="q" placeholder="חיפוש תלמיד/ה" value="${esc(view.q)}" aria-label="חיפוש"></div>
+   <div class="toolbar"><button class="btn pri" id="ppt">הורדת מצגת לצוות (${list.length} תלמידים)</button><button class="btn pri" id="crd">הורדת כרטיסיות לתלמידים (PPTX)</button><button class="btn" id="xl">אקסל סיכום</button><button class="btn" id="cards">דפים לתלמידים</button><button class="btn" id="tpl">תבנית ריקה</button></div>
+   <label class="hint" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="incDec"> לכלול בכרטיסיית התלמיד את נוסח ההחלטות מהישיבה (לבדוק קודם שהנוסח מתאים לקריאה על ידי התלמיד/ה)</label>
+   <div class="tablewrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מיפוי</th><th>בגרות</th>${mode==='after'?'<th>החלטות</th>':''}</tr></thead><tbody>${list.map(s=>`<tr data-i="${students.indexOf(s)}"><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td>${s.hs==null?'<span class="chip none">—</span>':`${chip(s)} <span class="hint">${s.hs.toFixed(2)}</span>`}</td><td>${bchip(s)}</td>${mode==='after'?`<td class="hint">${s.dec?'✓ '+esc(s.dec.slice(0,40))+(s.dec.length>40?'…':''):'—'}</td>`:''}</tr>`).join('')||'<tr><td colspan="5" class="empty">אין תוצאות</td></tr>'}</tbody></table></div>`;
+  bindCommon();
+  const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
+  on('#mPass','change',e=>{S.pass=+e.target.value||56;derive();render()});
+  document.querySelectorAll('[data-subj]').forEach(b=>b.addEventListener('click',()=>{S.subjects[b.dataset.subj]=!S.subjects[b.dataset.subj];derive();render()}));
+  on('#fCls','change',e=>{view.cls=e.target.value;render()});
+  on('#q','input',e=>{view.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();try{q.setSelectionRange(p,p)}catch(x){}});
+  document.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.addEventListener('click',()=>openStu(+tr.dataset.i)));
+  on('#ppt','click',()=>pptxOut(visible(),(mode==='after'?'אחרי_ישיבה_':'לפני_ישיבה_')+(view.cls?view.cls.replace(/\s+/g,'_'):'שקופיות')+'.pptx'));
+  on('#crd','click',()=>cardsOut(visible(),'כרטיסיות_תלמידים'+(view.cls?'_'+view.cls.replace(/\s+/g,'_'):'')+'.pptx'));
+  on('#xl','click',()=>xlsxOut(visible(),'סיכום.xlsx'));
+  on('#cards','click',()=>dl('דפים_לתלמידים.html',cardsFile(visible())));
+}
+function bindCommon(){
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;render()}));
+  const t=$('#tpl');if(t)t.addEventListener('click',templateOut);
+}
+function openStu(i){
+  const st=students[i];const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-label',st.name);
+  const R=recs(st);
+  m.innerHTML=`<div class="box"><div class="mh"><h2 style="margin:0">${esc(st.name)} <span class="hint">${esc(st.cls)}</span></h2><button class="btn sm" id="x">סגירה</button></div>
+  <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${chip(st)}${bchip(st)}${st.hs!=null?`<span class="hint">לימודי ${st.m.sa||'—'} · רגשי ${st.m.se||'—'} · חברתי ${st.m.ss||'—'}</span>`:''}</div>
+  ${R.length?'<ul class="clean">'+R.map(r=>`<li><b>${esc(r.n)}</b> (${r.v}): ${r.items.map(esc).join(' · ')}</li>`).join('')+'</ul>':''}
+  ${st.need.length?'<h2 style="margin-top:12px">בגרות: מה חסר</h2><ul class="clean">'+st.need.map(x=>`<li><b>${esc(x.n)}</b>: ${esc(needTxt(x))}</li>`).join('')+'</ul>':''}
+  ${mode==='after'&&st.dec?`<h2 style="margin-top:12px">החלטות הישיבה</h2><div style="white-space:pre-wrap">${esc(st.dec)}</div>`:''}</div>
+  <div class="toolbar" style="margin-top:12px"><button class="btn pri" id="sp">שקופיות התלמיד/ה (PPTX)</button><button class="btn" id="sc2">כרטיסיית תלמיד/ה (PPTX)</button><button class="btn" id="dc">דף לתלמיד/ה (HTML)</button><button class="btn" id="cp">העתקת הודעה לווטסאפ</button></div>
+  <div class="card" style="background:var(--bg)">${cardHTML(st)}</div></div>`;
+  document.body.appendChild(m);document.body.style.overflow='hidden';
+  const close=()=>{m.remove();document.body.style.overflow=''};
+  m.querySelector('#x').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});
+  m.querySelector('#sp').onclick=()=>pptxOut([st],'שקופיות_'+st.name.replace(/\s+/g,'_')+'.pptx');
+  m.querySelector('#sc2').onclick=()=>cardsOut([st],'כרטיסיה_'+st.name.replace(/\s+/g,'_')+'.pptx');
+  m.querySelector('#dc').onclick=()=>dl('דף_אישי_'+st.name.replace(/\s+/g,'_')+'.html',cardsFile([st]));
+  m.querySelector('#cp').onclick=async()=>{const t=cardText(st);try{await navigator.clipboard.writeText(t);toast('ההודעה הועתקה')}catch(e){const ta=document.createElement('textarea');ta.value=t;m.appendChild(ta);ta.select();try{document.execCommand('copy');toast('ההודעה הועתקה')}catch(_){toast('לא הצלחתי להעתיק')}ta.remove()}};
+}
+$('#reset').addEventListener('click',()=>{S=null;students=[];view={cls:'',q:''};render()});
+render();
+})();
+</script>
+
+</body></html>
