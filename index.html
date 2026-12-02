@@ -485,8 +485,57 @@ function buildCards(list,useDec){
   return P;
 }
 
+/* ---------- one-page student summary ---------- */
+function buildOnePage(list,useDec){
+  const m=mk();const {P,T,box}=m;const IND='4F46E5',AMBD='D97706',NAVY=C.NAVY,CBG='F4F5FB';
+  const cut=(t,n)=>{t=String(t||'').replace(/\s*\n\s*/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t};
+  const nm=x=>x.n.replace(/\s*\(.*\)/,'');
+  list.forEach(st=>{
+    const first=st.name.split(/\s+/)[0];
+    const atS=st.subs.filter(x=>x.att),okS=atS.filter(x=>attCls(x.att)==='ok'),weakS=atS.filter(x=>attCls(x.att)!=='ok');
+    const pr=st.hasB?st.pct:(atS.length?Math.round(okS.length/atS.length*100):0);
+    const s=P.addSlide();s.background={color:CBG};
+    // band
+    box(s,0.4,0.3,12.53,1.55,IND,IND);
+    s.addChart(P.charts.DOUGHNUT,[{name:'x',labels:['a','b'],values:[Math.max(pr,0.01),Math.max(100-pr,0.01)]}],{x:0.65,y:0.38,w:1.4,h:1.4,holeSize:64,chartColors:['FCD34D','8F7BFF'],showLegend:false,showValue:false,showPercent:false,showLabel:false,dataBorder:{pt:0,color:IND}});
+    T(s,pr+'%',{x:0.65,y:0.8,w:1.4,h:0.55,fontSize:18,bold:true,color:'FFFFFF',align:'center',valign:'middle'});
+    T(s,st.hasB?'מהדרך לתעודה':'נוכחות במקצועות',{x:2.2,y:0.62,w:2.2,h:0.35,fontSize:12,color:'DDD6FE',align:'right'});
+    T(s,st.hasB?(st.need.length?'נשארו '+st.need.length+' צעדים':'הושלמה כל הדרך!'):(weakS.length?'עוד '+weakS.length+' מקצועות לחזק':'מגיע/ה בקביעות'),{x:2.2,y:0.98,w:2.2,h:0.4,fontSize:13,bold:true,color:'FCD34D',align:'right'});
+    T(s,'היי '+first,{x:5.0,y:0.38,w:6.9,h:0.8,fontSize:40,bold:true,color:'FFFFFF'});
+    T(s,'הדף האישי שלך: איפה את/ה עומד/ת, מה הצעדים הבאים, ואיך אנחנו איתך.',{x:4.6,y:1.2,w:7.3,h:0.45,fontSize:14,color:'DDD6FE'});
+    s.addImage({data:LOGO_B64,x:12.0,y:0.42,w:1.2,h:1.2,rounding:true});
+    // right: route
+    T(s,st.hasB?'הדרך שלך לתעודה':'המקצועות שלך',{x:6.75,y:2.0,w:6.18,h:0.32,fontSize:15,bold:true});
+    const steps=(st.hasB?st.need:weakS).slice(0,3);
+    steps.forEach((x,i)=>{const by=2.38+i*0.56;box(s,6.75,by,6.18,0.48,'FFF7E6','F5C57A');s.addShape(P.ShapeType.ellipse,{x:12.35,y:by+0.06,w:0.36,h:0.36,fill:{color:AMBD},line:{color:AMBD}});T(s,String(i+1),{x:12.35,y:by+0.06,w:0.36,h:0.36,fontSize:12,bold:true,color:'FFFFFF',align:'center',valign:'middle'});
+      T(s,nm(x),{x:9.3,y:by+0.04,w:2.95,h:0.4,fontSize:13,bold:true,valign:'middle'});
+      T(s,st.hasB?(x.miss?'חסר: '+cut(x.miss,34):(x.p>0?Math.round(x.p)+'% הושלם':'עוד לא התחלנו')):(attCls(x.att)==='no'?'נשמח לראות אותך':'עוד קצת נוכחות'),{x:6.85,y:by+0.04,w:2.4,h:0.4,fontSize:10.5,color:AMBD,valign:'middle',align:'right'})});
+    if(!steps.length)T(s,st.hasB?'אין צעדים שנשארו. כל הכבוד!':'כל הכבוד על ההגעה בכל המקצועות!',{x:6.75,y:2.5,w:6.18,h:0.5,fontSize:14,bold:true,color:C.GRN});
+    const pills=(st.hasB?st.done.map(x=>nm(x)+(x.grade?' '+x.grade:' ✓')):okS.map(x=>nm(x)+' ✓')).slice(0,8);
+    let px=12.93,py=2.38+Math.max(steps.length,1)*0.56+0.08;pills.forEach(t=>{const w=Math.max(1.15,0.105*t.length+0.4);if(px-w<6.75){px=12.93;py+=0.34}if(py>4.3)return;s.addShape(P.ShapeType.roundRect,{x:px-w,y:py,w,h:0.28,fill:{color:'E8F7EF'},line:{color:'BFE5D1',width:1},rectRadius:0.14});T(s,t,{x:px-w,y:py,w,h:0.28,fontSize:10,bold:true,color:C.GRN,align:'center',valign:'middle'});px-=w+0.1});
+    // left: dream + next steps
+    T(s,'החלום שלך',{x:0.4,y:2.0,w:6.1,h:0.32,fontSize:15,bold:true});
+    box(s,0.4,2.38,6.1,0.62,'FEF3C7','F5C57A');T(s,st.D?cut(st.D,90):'בשיחה האישית נכתוב אותו ביחד',{x:0.55,y:2.4,w:5.8,h:0.58,fontSize:st.D?15:12,bold:true,color:'92400E',align:'center',valign:'middle'});
+    ['בונים תיק עבודות מהדברים הכי טובים שלך','בודקים תנאי קבלה למסלול שאחרי התיכון','קובעים שיחת מסלול עם המחנך/ת'].forEach((t,i)=>{const by=3.1+i*0.4;box(s,0.4,by,6.1,0.34);s.addShape(P.ShapeType.ellipse,{x:6.05,y:by+0.04,w:0.26,h:0.26,fill:{color:IND},line:{color:IND}});T(s,String(i+1),{x:6.05,y:by+0.04,w:0.26,h:0.26,fontSize:9,bold:true,color:'FFFFFF',align:'center',valign:'middle'});T(s,t,{x:0.55,y:by+0.02,w:5.4,h:0.3,fontSize:11,valign:'middle'})});
+    // pedagogical responses
+    T(s,'המענים הפדגוגיים: איך אנחנו איתך',{x:4.9,y:4.62,w:8.03,h:0.3,fontSize:15,bold:true});
+    const R=friendlyResp(st,useDec).slice(0,4);
+    R.forEach((t,i)=>{const by=4.98+i*0.4,dc=useDec&&st.dec&&t.indexOf('מה סיכמנו')===0;box(s,4.9,by,8.03,0.35,dc?'EEF0FF':'FFFFFF',IND);T(s,cut(t,dc?170:105),{x:5.0,y:by+0.01,w:7.85,h:0.33,fontSize:10.5,valign:'middle'})});
+    // strengths + extras
+    T(s,'החוזקות שלך',{x:0.4,y:4.62,w:4.3,h:0.3,fontSize:15,bold:true});
+    const str=String(st.W||'').split(/[,\n،;]+/).map(x=>x.trim()).filter(Boolean).slice(0,4);
+    if(str.length){let x=4.7,y=5.0;str.forEach(t=>{const w=Math.max(1.1,0.115*t.length+0.5);if(x-w<0.4){x=4.7;y+=0.4}s.addShape(P.ShapeType.roundRect,{x:x-w,y,w,h:0.33,fill:{color:IND},line:{color:IND},rectRadius:0.16});T(s,t,{x:x-w,y,w,h:0.33,fontSize:11,bold:true,color:'FFFFFF',align:'center',valign:'middle'});x-=w+0.1})}
+    else T(s,'בשיחה האישית נגלה ביחד את החוזקות שלך.',{x:0.4,y:5.05,w:4.3,h:0.4,fontSize:11,color:C.MUT});
+    const exs=[['מגמה 5 יח"ל','mag5'],['חנ"ג','hanag'],['השכלה כללית','gen'],['מחויבות','commit']].filter(([l,k])=>st.ex[k]&&!/לא הוזן/.test(st.ex[k]));
+    if(exs.length){exs.forEach(([l,k],i)=>{const ok=/הושלם|ציון|3\/3|עבר/.test(st.ex[k]);const bx=4.7-(i+1)*1.07;box(s,bx,5.85,1.0,0.5,ok?'E8F7EF':'FFF7E6',ok?'BFE5D1':'F5C57A');T(s,l,{x:bx,y:5.87,w:1.0,h:0.22,fontSize:8.5,bold:true,align:'center'});T(s,ok?'✓':'בדרך',{x:bx,y:6.08,w:1.0,h:0.24,fontSize:10,bold:true,color:ok?C.GRN:AMBD,align:'center'})})}
+    // who is with you
+    [['המחנך/ת','שיחה אישית ותיאום תגבורים',IND],['היועצת','מקום לדבר על הכול',C.TEAL],['צוות השכבה','ליווי צמוד עד התעודה',AMBD]].forEach(([h,t,c],i)=>{const bx=9.05-i*4.3+0.45;box(s,bx-0.2,6.55,3.95,0.62);s.addShape(P.ShapeType.roundRect,{x:bx+2.55,y:6.62,w:1.15,h:0.48,fill:{color:c},line:{color:c},rectRadius:0.1});T(s,h,{x:bx+2.55,y:6.62,w:1.15,h:0.48,fontSize:11,bold:true,color:'FFFFFF',align:'center',valign:'middle'});T(s,t,{x:bx-0.1,y:6.62,w:2.55,h:0.48,fontSize:11,valign:'middle'})});
+    T(s,'הדף אישי ונועד רק לך, ואינו כולל הערות צוות.',{x:0.4,y:7.22,w:12.5,h:0.22,fontSize:9,color:C.MUT,align:'center'});
+  });
+  return P;
+}
 /* ---------- downloads ---------- */
-function safeName(f){const ext=(f.match(/\.[a-z]+$/i)||[''])[0];const k=/כרטיס/.test(f)?'student_cards':/סיכום/.test(f)?'summary':/תבנית/.test(f)?'template':/שקופיות|ישיבה|מצגת/.test(f)?'staff_slides':'file';return k+'_'+new Date().toISOString().slice(0,10)+ext}
+function safeName(f){const ext=(f.match(/\.[a-z]+$/i)||[''])[0];const k=/student_pages/.test(f)?'student_pages':/כרטיס/.test(f)?'student_cards':/סיכום/.test(f)?'summary':/תבנית/.test(f)?'template':/שקופיות|ישיבה|מצגת/.test(f)?'staff_slides':'file';return k+'_'+new Date().toISOString().slice(0,10)+ext}
 function showMsg(t,body){const m=document.createElement('div');m.className='modal';m.setAttribute('role','alertdialog');m.innerHTML='<div class="box"><div class="mh"><h2 style="margin:0">'+esc(t)+'</h2></div><p>'+esc(body)+'</p><div class="toolbar"><button class="btn pri" id="ok">סגירה</button></div></div>';document.body.appendChild(m);m.querySelector('#ok').onclick=()=>m.remove()}
 async function dl(filename,data){
   const name=safeName(filename);const blob=new Blob([data],{type:'application/octet-stream'});
@@ -510,7 +559,7 @@ async function templateOut(){
 }
 
 /* ---------- views ---------- */
-const MODES={before:['לפני ישיבה פדגוגית','מורידים את תבנית האקסל הריקה, שולחים למורים המקצועיים שימלאו את המקצוע שלהם, ואחרי שהקובץ מלא מעלים אותו כאן. מקבלים מצגת לישיבה: תמונת מצב כיתתית עם נוכחות בכל מקצוע, ושקופית אחת לכל תלמיד (מצב נוכחי, המלצות והערות המורים).'],after:['אחרי ישיבה פדגוגית','מעלים את מצגת החליפות אחרי שהוזנו בה ההחלטות (בתיבה "החלטת ישיבת עומק"). מקבלים את שקופית ההתקדמות לבגרות לכל תלמיד (גרף), וכרטיסיית PowerPoint אישית לתלמיד, כמו בדוגמה של דף התלמיד, שמושפעת מההתקדמות ומההחלטות.']};
+const MODES={before:['לפני ישיבה פדגוגית','מורידים את תבנית האקסל הריקה, שולחים למורים המקצועיים שימלאו את המקצוע שלהם, ואחרי שהקובץ מלא מעלים אותו כאן. מקבלים מצגת לישיבה: תמונת מצב כיתתית עם נוכחות בכל מקצוע, ושקופית אחת לכל תלמיד (מצב נוכחי, המלצות והערות המורים).'],after:['אחרי ישיבה פדגוגית','מעלים את מצגת החליפות אחרי שהוזנו בה ההחלטות (בתיבה "החלטת ישיבת עומק"). מקבלים שקופית התקדמות לבגרות לצוות (גרף), ולכל תלמיד דף אחד מסוכם, כמו בדוגמה של דף התלמיד, עם ההתקדמות והמענים הפדגוגיים וההחלטות.']};
 function bchip(st){return !st.hasB?'<span class="chip none">—</span>':st.need.length===0?'<span class="chip ok">הושלם</span>':`<span class="chip ${st.pct>=60?'warn':'bad'}">${st.pct}% · חסרים ${st.need.length}</span>`}
 function render(){
   const app=$('#app');$('#reset').hidden=!S;
@@ -525,7 +574,7 @@ function render(){
   const classes=[...new Set(students.map(s=>s.cls))].filter(x=>x!=='');const list=visible();const nDec=students.filter(s=>s.dec).length;
   app.innerHTML=tabs+`<div class="card"><b>${esc(S.file)}</b> · ${students.length} תלמידים · החלטות ישיבה: ${nDec}${mode==='after'&&!nDec?'<div class="note" style="margin:10px 0 0">לא נמצאו החלטות בקובץ. אפשר להוריד כרטיסיות בכל זאת, אבל כדאי להזין קודם החלטות.</div>':''}</div>
    <div class="toolbar" style="margin-top:14px"><select id="fCls" style="max-width:220px" aria-label="כיתה"><option value="">כל הכיתות</option>${classes.map(c=>`<option ${view.cls===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input type="search" id="q" placeholder="חיפוש תלמיד/ה" value="${esc(view.q)}" aria-label="חיפוש"></div>
-   <div class="toolbar">${mode==='before'?`<button class="btn pri" id="ppt">הורדת מצגת לישיבה (${list.length} תלמידים)</button>`:`<button class="btn pri" id="crd">הורדת כרטיסיות לתלמידים (${list.length})</button><button class="btn" id="ppt">שקופיות התקדמות לבגרות (צוות)</button>`}<button class="btn" id="xl">אקסל סיכום</button><button class="btn" id="tpl">תבנית אקסל ריקה</button></div>
+   <div class="toolbar">${mode==='before'?`<button class="btn pri" id="ppt">הורדת מצגת לישיבה (${list.length} תלמידים)</button>`:`<button class="btn pri" id="one">הורדת דף מסוכם לכל תלמיד (${list.length})</button><button class="btn" id="crd">כרטיסייה מלאה (7 שקופיות)</button><button class="btn" id="ppt">שקופיות התקדמות לבגרות (צוות)</button>`}<button class="btn" id="xl">אקסל סיכום</button><button class="btn" id="tpl">תבנית אקסל ריקה</button></div>
    ${mode==='after'?'<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="incDec"> לכלול בכרטיסיית התלמיד את נוסח ההחלטות (לבדוק קודם שהנוסח מתאים לקריאה על ידי התלמיד/ה)</label>':''}
    <div class="tablewrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>בגרות</th><th>ביקור סדיר</th>${mode==='after'?'<th>החלטות</th>':''}</tr></thead><tbody>${list.map(s=>`<tr data-i="${students.indexOf(s)}"><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td>${bchip(s)}</td><td class="hint">${esc(s.att0||'—')}</td>${mode==='after'?`<td class="hint">${s.dec?'✓ '+esc(s.dec.slice(0,40))+(s.dec.length>40?'…':''):'—'}</td>`:''}</tr>`).join('')||'<tr><td colspan="5" class="empty">אין תוצאות</td></tr>'}</tbody></table></div>`;
   bindCommon();
@@ -536,6 +585,7 @@ function render(){
   const sfx=view.cls?'':'';
   on('#ppt','click',()=>{const L=visible();if(!L.length)return toast('אין תלמידים');pptxOut(()=>buildStaff(L,mode==='after'?'אחרי ישיבה פדגוגית':'',mode),'staff_slides.pptx')});
   on('#crd','click',()=>{const L=visible();if(!L.length)return toast('אין תלמידים');const ud=!!($('#incDec')&&$('#incDec').checked);pptxOut(()=>buildCards(L,ud),'student_cards.pptx')});
+  on('#one','click',()=>{const L=visible();if(!L.length)return toast('אין תלמידים');const ud=!!($('#incDec')&&$('#incDec').checked);pptxOut(()=>buildOnePage(L,ud),'student_pages.pptx')});
   on('#xl','click',()=>xlsxOut(visible(),'summary.xlsx'));
 }
 function bindCommon(){
@@ -554,10 +604,11 @@ function openStu(i){
   <div class="card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${st.hasB?`<b style="font-size:28px">${st.pct}%</b>`:''}${bchip(st)}<span class="hint">ביקור סדיר: ${esc(st.att0||'—')} · מוטיבציה: ${esc(st.mot||'—')} · יכולת: ${esc(st.abl||'—')}</span></div>
   ${st.subs.length?'<ul class="clean" style="margin-top:10px">'+st.subs.map(x=>`<li><b>${esc(x.n)}</b> ${x.p!=null?Math.round(x.p)+'%':''} <span class="hint">${esc(x.att)}${x.miss?' · חסר: '+esc(x.miss):''}</span></li>`).join('')+'</ul>':''}
   ${st.dec?`<h2 style="margin-top:12px">החלטות הישיבה</h2><div style="white-space:pre-wrap">${esc(st.dec)}</div>`:''}</div>
-  <div class="toolbar" style="margin-top:12px"><button class="btn pri" id="sc2">כרטיסיית תלמיד/ה (PPTX)</button><button class="btn" id="sp">שקופיות צוות (PPTX)</button><button class="btn" id="cp">העתקת הודעה לווטסאפ</button></div></div>`;
+  <div class="toolbar" style="margin-top:12px"><button class="btn pri" id="s1">דף מסוכם (שקופית אחת)</button><button class="btn" id="sc2">כרטיסייה מלאה</button><button class="btn" id="sp">שקופיות צוות (PPTX)</button><button class="btn" id="cp">העתקת הודעה לווטסאפ</button></div></div>`;
   document.body.appendChild(m);document.body.style.overflow='hidden';
   const close=()=>{m.remove();document.body.style.overflow=''};
   m.querySelector('#x').onclick=close;m.addEventListener('click',e=>{if(e.target===m)close()});
+  m.querySelector('#s1').onclick=()=>pptxOut(()=>buildOnePage([st],false),'student_pages.pptx');
   m.querySelector('#sc2').onclick=()=>pptxOut(()=>buildCards([st],false),'student_cards.pptx');
   m.querySelector('#sp').onclick=()=>pptxOut(()=>buildStaff([st],mode==='after'?'אחרי ישיבה פדגוגית':'',mode),'staff_slides.pptx');
   m.querySelector('#cp').onclick=async()=>{const t=cardText(st);try{await navigator.clipboard.writeText(t);toast('ההודעה הועתקה')}catch(e){const ta=document.createElement('textarea');ta.value=t;m.appendChild(ta);ta.select();try{document.execCommand('copy');toast('ההודעה הועתקה')}catch(_){toast('לא הצלחתי להעתיק')}ta.remove()}};
