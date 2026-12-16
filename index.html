@@ -161,6 +161,7 @@ h1,h2,h3{font-family:var(--head)}h2{font-size:20px}
 .about>summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer;list-style:none;min-height:44px}.about>summary::-webkit-details-marker{display:none}
 .about>summary::before{content:"+";flex:none;width:30px;height:30px;border-radius:50%;background:var(--sun);color:#1b1503;display:grid;place-items:center;font:800 20px/1 var(--font)}
 .about[open]>summary::before{content:"−"}.about[open]>summary{margin-bottom:10px}.about[open] .asub{display:none}
+.privnote{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--ok-bg);color:var(--ok);font-weight:800;font-size:17px;line-height:1.5}
 .asub{color:var(--mut);font-size:15px}.about h3{margin:22px 0 10px;font-size:20px}
 .alead{margin:0;font-size:17px}.afree{display:inline-block;margin:12px 0 0;padding:4px 14px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-weight:700}
 .aben{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -739,7 +740,7 @@ function render(){
     app.innerHTML=tabs+`<div class="steps"><div class="step"><i>1</i><div><b>בוחרים שלב</b><span>לפני או אחרי הישיבה הפדגוגית</span></div></div><div class="step"><i>2</i><div><b>מעלים קובץ</b><span>אקסל מלא מהתבנית, או מצגת החליפות</span></div></div><div class="step"><i>3</i><div><b>מורידים מצגת</b><span>שקופיות לישיבה או כרטיסיות לתלמידים</span></div></div></div>
     <label class="drop" id="drop" tabindex="0"><div class="ic" aria-hidden="true">⬆</div><b>גררו קובץ לכאן או לחצו לבחירה</b><span class="hint">אקסל (xlsx, xls, csv) או מצגת PowerPoint (pptx)</span><input type="file" id="file" hidden></label>
     <div class="tryrow"><span>אין לכם עדיין קובץ?</span><button type="button" class="btn" id="sample">✨ נסו עם כיתה לדוגמה</button></div>
-    <p class="hint" style="margin-top:12px">הקובץ שמעלים נקרא בדפדפן בלבד ולא נשמר.</p>`;
+    <p class="privnote">🔒 הקובץ שמעלים נקרא בדפדפן בלבד ולא נשמר, ובכך אנחנו שומרים על חיסיון התלמידים.</p>`;
     $('#sample').addEventListener('click',()=>finish(sampleClass(),'כיתה לדוגמה (נתונים דמיוניים)'));
     const d=$('#drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('on')});d.addEventListener('dragleave',()=>d.classList.remove('on'));d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('on');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
     d.addEventListener('keydown',e=>{if(e.key==='Enter')$('#file').click()});$('#file').addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0])});
