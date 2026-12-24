@@ -249,8 +249,8 @@ th{font-family:var(--head)}
    </ul>
    <h3>מה מקבלים</h3>
    <div class="ashots">
-    <figure><img src="img/gen-class.jpg" width="1000" height="563" loading="lazy" decoding="async" alt="שקופית תמונת מצב כיתתית: מספר התלמידים לפי מצב הנוכחות, גרף נוכחות בכל מקצוע ותובנות"><figcaption><b>תמונת מצב כיתתית</b>נוכחות בכל מקצוע ותובנות לפתיחת הישיבה</figcaption></figure>
-    <figure><img src="img/gen-student-slide.jpg" width="1000" height="563" loading="lazy" decoding="async" alt="שקופית לתלמיד בישיבה: ציונים ונוכחות בכל מקצוע, ביקור סדיר, מוטיבציה, המלצות והחלטת הישיבה"><figcaption><b>שקופית לכל תלמיד</b>ציונים, נוכחות, המלצות ברמה הרגשית, החברתית והלימודית, והחלטת הישיבה</figcaption></figure>
+    <figure><img src="img/gen-class.jpg" width="1000" height="563" loading="lazy" decoding="async" alt="שקופית פתיחה כיתתית: מספר התלמידים לפי נוכחות, מוטיבציה ויכולות, ותיבת מה רואים בכיתה"><figcaption><b>פתיחה וסיכום כיתתי</b>מספרים לפי נוכחות, מוטיבציה ויכולות, ורשימות שמיות</figcaption></figure>
+    <figure><img src="img/gen-student-slide.jpg" width="1000" height="563" loading="lazy" decoding="async" alt="שקופית לתלמיד בישיבה: ציון והערת המורה בכל מקצוע, ביקור סדיר, מוטיבציה ויכולות, המלצות לעזרה לימודית, רגשית וחברתית, והחלטת הישיבה"><figcaption><b>שקופית לכל תלמיד</b>ציונים, נוכחות, המלצות ברמה הרגשית, החברתית והלימודית, והחלטת הישיבה</figcaption></figure>
     <figure><img src="img/gen-student-page.jpg" width="1000" height="563" loading="lazy" decoding="async" alt="דף אישי לתלמיד: ברכה אישית, אחוז ההתקדמות לתעודה, המשימות שנשארו, החלום, החוזקות והצעדים הבאים"><figcaption><b>דף אישי לתלמיד</b>נשלח לתלמיד אחרי הישיבה</figcaption></figure>
    </div>
    <p class="anote">הדוגמאות נוצרו במחולל מכיתה לדוגמה עם נתונים דמיוניים.</p>
@@ -441,53 +441,115 @@ function mk(){
   return {P,T,box,base};
 }
 function attColor(a){const k=attCls(a);return k==='ok'?C.GRN:k==='part'?C.AMB:k==='no'?C.RED:C.MUT}
+/* rules (same as the school's deck): grade under 56 is low, 0 means "check if not tested" */
+const lvlK=v=>!v?'':/גבוה/.test(v)?'hi':/נמוכ/.test(v)?'lo':'mid';
+function gnum(x){const v=x.grade;if(typeof v==='number')return v;const t=String(v==null?'':v).trim();return /^\d{1,3}(\.\d+)?$/.test(t)?Math.round(parseFloat(t)):null}
+function profile(st){
+  const isMath=x=>/מתמטיקה/.test(x.n),gl=x=>{const g=gnum(x);return g!=null&&g>0&&g<56};
+  const mathD=st.subs.some(x=>isMath(x)&&(gl(x)||/מתקש|קושי|קשיים/.test(x.note||'')));
+  return {mot:lvlK(st.mot),abl:lvlK(st.abl),partA:st.attK==='part'||st.attK==='plus',badA:st.attK==='bad',okA:st.attK==='ok',
+    zero:st.subs.filter(x=>gnum(x)===0),low:st.subs.filter(x=>gl(x)&&!isMath(x)),mathD};
+}
+function helpFor(st){
+  const p=profile(st),L=[],E=[],S=[];
+  if(p.low.length||p.zero.length||p.mathD)L.push('מבדק הצלחה','תגבור לימודי');
+  if(p.abl==='mid'||p.abl==='lo')L.push('מיומנויות למידה');
+  if(p.abl==='lo'&&(p.mathD||p.zero.length))L.push('מרתון לימודי');
+  if(p.partA||p.badA||p.mot==='lo')E.push('שיחה אישית');
+  if(p.mot==='lo'||p.badA)E.push('מבוגר משמעותי');
+  if(p.badA)E.push('ביקור בית');
+  if(p.mot==='mid'||p.mot==='lo')E.push('חוויות הצלחה');
+  if(p.badA||(p.mot==='lo'&&p.abl==='lo'))E.push('תכנית אישית');
+  if(p.partA||p.badA)S.push('שילוב מעגלים');
+  if(p.badA||(p.mot==='lo'&&p.abl==='lo'))S.push('ישיבת צוות');
+  [L,E,S].forEach(a=>{if(!a.length)a.push('שמירה על המצב')});
+  return {L,E,S};
+}
+function recLines(st){
+  if(st.rec)return st.rec.split('\n').map(x=>x.replace(/^[•\-\s]+/,'')).filter(Boolean).slice(0,6);
+  const p=profile(st),R=[],nm=a=>a.map(x=>x.n.replace(/\s*\(.*\)/,'')).join(', ');
+  if(p.badA)R.push('שיחה אישית על דפוס ההיעדרות, יעד נוכחות שבועי וקשר עם הבית');else if(p.partA)R.push('שיחה קצרה על ההיעדרויות וחיזוק חיובי על כל שיפור בנוכחות');
+  if(p.mot==='lo')R.push('מוטיבציה נמוכה: שיחה אישית על חלום ועתיד וחוויות הצלחה קטנות');
+  if(p.abl==='lo')R.push('יכולות לימודיות מוגבלות: תגבור בקבוצה קטנה ומבדקי הצלחה קצרים');
+  if(p.mot==='hi'&&p.abl==='hi')R.push('מוטיבציה ויכולת גבוהות: אתגר נוסף והרחבת היקף הלימוד');
+  if(p.mathD)R.push('מתמטיקה: תגבור ממוקד, חלוקת החומר למנות קטנות');
+  if(p.low.length)R.push('ציון נמוך ב'+nm(p.low)+': תגבור ומבדקי הצלחה');
+  if(p.zero.length)R.push('ציון 0 ב'+nm(p.zero)+': לבדוק אם לא נבחן או לא הוגש ולקבוע מועד השלמה');
+  if(!p.partA&&!p.badA&&p.mot!=='lo'&&p.abl!=='lo'&&!p.mathD&&!p.low.length&&!p.zero.length)R.push('שמירה על הרמה והמשך חיזוקים');
+  return R;
+}
+const TONE={R:['FEF2F2','B42318'],O:['FFF8EB','B45309'],G:['ECFDF3','067647'],I:['FFFFFF','4F46E5']};
 function classOverview(m,L,cls){
-  const {P,T,box,base}=m;
-  // slide 1: attendance chart per subject
-  const subjSet=[];L.forEach(st=>st.subs.forEach(s=>{if(!subjSet.includes(s.n))subjSet.push(s.n)}));
-  const hasAtt=L.some(st=>st.subs.some(s=>s.att));
-  let s=P.addSlide();base(s,cls||'כיתה','תמונת מצב כיתתית',L.length+' תלמידים');
-  const cats=subjSet.slice(0,10);
-  const cnt=(n,f)=>L.filter(st=>{const x=st.subs.find(y=>y.n===n);return x&&f(x)}).length;
-  let series,colors,title;
-  if(hasAtt){title='נוכחות בכל מקצוע (מספר תלמידים)';
-    series=[['מגיע',x=>attCls(x.att)==='ok'],['חלקי',x=>attCls(x.att)==='part'],['לא מגיע',x=>attCls(x.att)==='no'],['לא צוין',x=>attCls(x.att)==='na']];colors=['10B981','F5A524','EF4444','D1D5DB']}
-  else{title='השלמת בגרויות בכל מקצוע (מספר תלמידים)';
-    series=[['הושלם',x=>x.p!=null&&x.p>=100],['בתהליך',x=>x.p!=null&&x.p>0&&x.p<100],['לא התחיל',x=>x.p!=null&&x.p<=0],['אין נתון',x=>x.p==null]];colors=['10B981','F5A524','EF4444','D1D5DB']}
-  if(cats.length){
-    s.addChart(P.charts.BAR,series.map(([n,f])=>({name:n,labels:cats,values:cats.map(c=>cnt(c,f))})),{x:3.7,y:1.55,w:9.2,h:5.4,barDir:'bar',barGrouping:'stacked',chartColors:colors,showLegend:true,legendPos:'b',legendFontFace:C.F,legendFontSize:12,showValue:true,dataLabelFormatCode:'0;;;',dataLabelPosition:'ctr',dataLabelColor:'FFFFFF',dataLabelFontSize:11,dataLabelFontBold:true,catAxisLabelFontFace:C.F,catAxisLabelFontSize:12,catAxisOrientation:'maxMin',valAxisLabelFontSize:10,valAxisMinVal:0,valAxisMaxVal:L.length,valAxisMajorUnit:2,showTitle:true,title,titleFontFace:C.F,titleFontSize:13,titleColor:C.NAVY,valGridLine:{color:'E4E6F0',size:0.5},catGridLine:{style:'none'}});
-  }else T(s,'אין נתוני מקצועות בקובץ',{x:3.7,y:3,w:9.2,h:1,fontSize:20,align:'center',color:C.MUT});
-  // KPI cards (attendance status)
-  const kp=[['נוכחות תקינה','ok','10B981'],['נוכחות חלקית פלוס','plus','F5A524'],['נוכחות חלקית','part','D97706'],['בעיות ביקור סדיר','bad','EF4444']];
-  kp.forEach(([l,k,c],i)=>{const y=1.55+i*0.62;box(s,0.4,y,3.1,0.52,C.CARD,c);s.addShape(P.ShapeType.rect,{x:0.4,y:y+0.05,w:0.07,h:0.42,fill:{color:c},line:{color:c}});
-    T(s,l,{x:0.6,y:y+0.1,w:2.1,h:0.34,fontSize:13,bold:true,valign:'middle'});T(s,String(L.filter(st=>st.attK===k).length),{x:2.7,y:y+0.05,w:0.7,h:0.42,fontSize:24,bold:true,color:c,align:'center',valign:'middle'})});
-  // insights
-  const noAtt=L.filter(st=>!st.attK).length;
-  const worst=cats.map(c=>[c,cnt(c,x=>hasAtt?attCls(x.att)==='no':(x.p!=null&&x.p<=0))]).sort((a,b)=>b[1]-a[1])[0];
-  const need=L.filter(st=>st.hasB&&st.need.length).length;const lowMot=L.filter(st=>/נמוכ/.test(st.mot)).length;
-  const ins=['• '+L.length+' תלמידים בכיתה'+(L.some(st=>st.hasB)?', '+need+' מהם עם רכיבי בגרות שחסרים.':'.'),
-    lowMot?'• '+lowMot+' תלמידים עם מוטיבציה נמוכה.':'',
-    worst&&worst[1]>0?'• '+(hasAtt?'הכי הרבה חיסורים':'הכי הרבה שלא התחילו')+': '+worst[0].replace(/\s*\(.*\)/,'')+' ('+worst[1]+').':'',
-    L.filter(st=>st.attK==='bad').length?'• '+L.filter(st=>st.attK==='bad').length+' תלמידים עם בעיות ביקור סדיר.':'',
-    noAtt&&noAtt<L.length?'• ל-'+noAtt+' תלמידים לא הוזן סטטוס ביקור סדיר.':''].filter(Boolean).join('\n');
-  box(s,0.4,4.15,3.1,2.8,'FFFBEB','F5C57A');T(s,'תובנות',{x:0.55,y:4.25,w:2.8,h:0.3,fontSize:14,bold:true,color:'92400E'});T(s,ins,{x:0.55,y:4.62,w:2.8,h:2.25,fontSize:12,color:'92400E',paraSpaceAfter:4});
-  // roster slides
-  for(let p=0;p<L.length;p+=12){
-    s=P.addSlide();base(s,cls||'כיתה','רשימת הכיתה'+(L.length>12?' ('+(p/12+1)+'/'+Math.ceil(L.length/12)+')':''),L.length+' תלמידים');
-    const hd=t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:C.IND},align:'center',fontFace:C.F,rtlMode:true,fontSize:12}});
-    const anyB=L.some(x=>x.hasB);
-    const cols=[[anyB?'מה חסר':'מקצועות שלא מגיע אליהם',4.6],[anyB?'השלמת בגרות':'יכולות',1.5],['מוטיבציה',1.5],['ביקור סדיר',1.8],['שם התלמיד/ה',3.0]];
-    const rows=[cols.map(c=>hd(c[0]))];
-    const lvc=v=>/גבוה/.test(v)?C.GRN:/נמוכ/.test(v)?C.RED:C.AMB;
-    L.slice(p,p+12).forEach(st=>{const ak={ok:'תקין',plus:'חלקית פלוס',part:'חלקית',bad:'בעיות',}[st.attK]||'';
-      const nos=st.subs.filter(x=>attCls(x.att)==='no').map(x=>x.n.replace(/\s*\(.*\)/,'')).join(', ');
-      rows.push([{text:anyB?(st.need.slice(0,4).map(x=>x.n.replace(/\s*\(.*\)/,'')).join(', ')+(st.need.length>4?'…':'')):nos,options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:11,color:C.RED}},
-        anyB?{text:st.hasB?st.pct+'%':'',options:{align:'center',fontFace:C.F,fontSize:12,bold:true,color:st.pct>=70?C.GRN:st.pct>=40?C.AMB:C.RED}}:{text:st.abl||'',options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:11,bold:true,color:lvc(st.abl)}},
-        {text:st.mot||'',options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:11,bold:true,color:lvc(st.mot)}},
-        {text:ak,options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:11,bold:true,color:st.attK==='ok'?C.GRN:st.attK==='bad'?C.RED:C.AMB}},
-        {text:st.name,options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:13,bold:true,color:C.NAVY}}])});
-    s.addTable(rows,{x:0.5,y:1.55,w:12.3,colW:cols.map(c=>c[1]*12.3/12.4),rowH:0.42,border:{type:'solid',color:C.LINE,pt:1},fill:{color:'FFFFFF'}});
-  }
+  const {P,T,box,base}=m;const c=cls||'כיתה';const pr=L.map(st=>({st,p:profile(st)}));const n=f=>pr.filter(({p})=>f(p)).length;
+  // slide 1: opening numbers
+  let s=P.addSlide();base(s,'ישיבה פדגוגית  ·  '+c,'פתיחה – '+c);
+  const cards=[['תלמידים בכיתה',L.length,'I','1B2559'],['נוכחות תקינה',n(p=>p.okA),'G'],['נוכחות חלקית',n(p=>p.partA),'O'],
+    ['בעיות ביקור סדיר',n(p=>p.badA),'R'],['מוטיבציה נמוכה',n(p=>p.mot==='lo'),'R'],['יכולות לימודיות נמוכות',n(p=>p.abl==='lo'),'R'],
+    ['מוטיבציה ויכולת גבוהות',n(p=>p.mot==='hi'&&p.abl==='hi'),'G']];
+  const CX=[9.2,5.35,1.5],CY=[1.6,3.3,5.0],CW=3.7,CH=1.5;
+  cards.forEach(([l,v,t,vc],i)=>{const x=CX[i%3],y=CY[Math.floor(i/3)],col=TONE[t][1];
+    box(s,x,y,CW,CH,'FFFFFF');s.addShape(P.ShapeType.rect,{x:x+CW-0.15,y:y+0.12,w:0.06,h:CH-0.24,fill:{color:col},line:{color:col}});
+    T(s,l,{x:x+0.2,y:y+0.16,w:CW-0.45,h:0.35,fontSize:14,color:C.MUT});
+    T(s,String(v),{x:x+0.2,y:y+0.55,w:CW-0.45,h:0.85,fontSize:40,bold:true,color:vc||col,valign:'bottom'})});
+  const subjLow={};pr.forEach(({p})=>p.low.concat(p.zero).forEach(x=>{subjLow[x.n]=(subjLow[x.n]||0)+1}));
+  const top=Object.entries(subjLow).sort((a,b)=>b[1]-a[1])[0];const missing=L.filter(st=>!st.attK).length;
+  const ins=['• ריכוז נתונים מהערכות המורים, לפי סטטוס ביקור סדיר, מוטיבציה ויכולות.',
+    '• בכל שקופית תלמיד: מצב לפי מקצוע, המלצות ומענים (לימודי, רגשי, חברתי).',
+    top?'• הכי הרבה ציונים מתחת ל־56: '+top[0].replace(/\s*\(.*\)/,'')+' ('+top[1]+' תלמידים).':'',
+    missing&&missing<L.length?'• ל-'+missing+' תלמידים לא הוזן סטטוס ביקור סדיר.':''].filter(Boolean).join('\n');
+  box(s,1.5,5.0,7.55,1.5,'FFF8EB','FDE68A');T(s,'מה רואים בכיתה:',{x:1.7,y:5.12,w:7.15,h:0.32,fontSize:14,bold:true,color:'B45309'});
+  T(s,ins,{x:1.7,y:5.45,w:7.15,h:1.0,fontSize:12.5,color:'B45309',paraSpaceAfter:2});
+  // slide 2: name lists
+  s=P.addSlide();base(s,'תמונת מצב','סיכום כיתתי – '+c);
+  const groups=[['בעיות ביקור סדיר',p=>p.badA,'R'],['נוכחות חלקית',p=>p.partA,'O'],['מוטיבציה נמוכה',p=>p.mot==='lo','R'],
+    ['יכולות לימודיות נמוכות',p=>p.abl==='lo','R'],['מתקשים במתמטיקה',p=>p.mathD,'O'],['מוטיבציה ויכולת גבוהות',p=>p.mot==='hi'&&p.abl==='hi','G']];
+  const GX=[9.0,4.76,0.51],GY=[1.55,4.31],GW=4.0,GH=2.6;
+  groups.forEach(([l,f,t],i)=>{const x=GX[i%3],y=GY[Math.floor(i/3)],[bg,col]=TONE[t];const names=pr.filter(({p})=>f(p)).map(({st})=>st.name);
+    box(s,x,y,GW,GH,bg,'EEF0F5');s.addShape(P.ShapeType.rect,{x:x+GW-0.15,y:y+0.12,w:0.06,h:GH-0.24,fill:{color:col},line:{color:col}});
+    T(s,l+' ('+names.length+')',{x:x+0.2,y:y+0.15,w:GW-0.45,h:0.36,fontSize:15,bold:true,color:col});
+    if(!names.length){T(s,'אין',{x:x+0.2,y:y+0.65,w:GW-0.45,h:0.3,fontSize:12,color:C.MUT});return}
+    const k=names.length<=8?1:names.length<=18?2:3,fs=k===1?12.5:k===2?11.5:10,per=Math.ceil(names.length/k),cw=(GW-0.45)/k;
+    for(let j=0;j<k;j++){const part=names.slice(j*per,(j+1)*per);if(!part.length)continue;
+      T(s,part.map(x=>'• '+x).join('\n'),{x:x+0.2+(k-1-j)*cw,y:y+0.62,w:cw-0.05,h:GH-0.75,fontSize:fs,color:C.NAVY,fit:'shrink'})}});
+}
+function statusSlide(m,st,tag){
+  const {P,T,box,base}=m;const s=P.addSlide();
+  base(s,(st.cls?st.cls+'  ·  ':'')+'מצב נוכחי והמלצות'+(tag?'  ·  '+tag:''),st.name);
+  const lvC=v=>{const k=lvlK(v);return k==='hi'?C.GRN:k==='lo'?C.RED:k?'B45309':C.MUT};
+  const attC={ok:C.GRN,plus:'B45309',part:'B45309',bad:C.RED}[st.attK]||C.MUT,attF={ok:'ECFDF3',plus:'FFF8EB',part:'FFF8EB',bad:'FEF2F2'}[st.attK]||'FFFFFF';
+  [['ביקור סדיר',st.att0,attC,attF],['מוטיבציה',st.mot,lvC(st.mot),'FFFFFF'],['יכולות',st.abl,lvC(st.abl),'FFFFFF']].forEach(([l,v,col,fill],i)=>{const y=1.45+i*0.6;
+    box(s,10.3,y,2.63,0.53,fill);T(s,l,{x:11.85,y,w:1.0,h:0.53,fontSize:12,color:C.MUT,valign:'middle'});T(s,v||'—',{x:10.38,y,w:1.45,h:0.53,fontSize:(v||'').length>13?11.5:13,bold:true,color:col,valign:'middle',fit:'shrink'})});
+  const PX=8.6,PY=1.45,PW=1.58,PH=1.73;
+  if(st.photo){const r=st.photoR||PW/PH;s.addImage({data:st.photo,x:PX,y:PY,w:PW,h:PH,sizing:{type:'cover',w:PW,h:PH}})}
+  else{box(s,PX,PY,PW,PH,'F3F4F8');T(s,'מקום לתמונה',{x:PX,y:PY,w:PW,h:PH,fontSize:11,color:C.MUT,align:'center',valign:'middle'})}
+  box(s,8.6,3.4,4.33,1.42,'FFF8EB','FDE68A');T(s,'התאמות'+(st.B?' ורקע':''),{x:8.75,y:3.48,w:4.05,h:0.3,fontSize:13,bold:true,color:'B45309'});
+  const ad=[(st.adj||'לא הוזנו התאמות').replace(/\s*\n\s*/g,' · '),st.B?'רקע: '+st.B.replace(/\s*\n\s*/g,' '):''].filter(Boolean).join('\n').slice(0,300);
+  T(s,ad,{x:8.75,y:3.8,w:4.05,h:0.95,fontSize:ad.length>160?10:11.5,color:'B45309',fit:'shrink'});
+  // grades table
+  box(s,0.4,1.45,7.95,3.37,'FFFFFF');
+  const hd=t=>({text:t,options:{bold:true,color:C.MUT,fill:{color:'F3F4F8'},align:'right',fontFace:C.F,rtlMode:true,fontSize:11}});
+  const rows=[[hd('הערת המורה'),hd('ציון'),hd('מקצוע')]];const subs=st.subs.slice(0,9);
+  subs.forEach(x=>{const g=gnum(x),gt=g!=null?String(g):(x.grade?String(x.grade):'');
+    const auto=g===0?'ציון נמוך מאוד – לבדוק':g!=null&&g<56?'מתחת ל־56':'';const note=x.note?(x.note.length>120?x.note.slice(0,118)+'…':x.note):auto;
+    rows.push([{text:note,options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:note.length>70?9:10,color:x.note?C.NAVY:C.MUT,valign:'middle'}},
+      {text:gt,options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:12,bold:true,valign:'middle',color:g==null?'B45309':g<56?C.RED:g<70?'B45309':C.GRN}},
+      {text:x.n,options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:12,bold:true,color:C.NAVY,valign:'middle'}}])});
+  if(!subs.length)rows.push([{text:'לא הוזנו נתוני מקצועות',options:{colspan:3,align:'center',fontFace:C.F,rtlMode:true,fontSize:12,color:C.MUT}}]);
+  s.addTable(rows,{x:0.5,y:1.55,w:7.75,colW:[4.95,1.2,1.6],rowH:Math.min(0.42,3.15/(rows.length)),border:{type:'none'},fill:{color:'FFFFFF'},margin:[0.03,0.08,0.03,0.08]});
+  // bottom row: recommendations, actions, three help boxes
+  const BY=4.95,BH=1.62;
+  const rl=recLines(st).map(x=>'• '+x).join('\n');
+  box(s,8.6,BY,4.33,BH,'FFF8EB','FDE68A');T(s,'המלצות',{x:8.75,y:BY+0.07,w:4.05,h:0.28,fontSize:13,bold:true,color:'B45309'});
+  T(s,rl,{x:8.75,y:BY+0.37,w:4.05,h:BH-0.45,fontSize:rl.length>260?9:rl.length>170?10:11,color:'B45309',fit:'shrink'});
+  box(s,6.49,BY,2.0,BH,'FFFFFF');T(s,'פעולות (מהתוכנית)',{x:6.57,y:BY+0.07,w:1.85,h:0.26,fontSize:11,bold:true,color:C.NAVY});
+  T(s,['שיחה אישית','ביקור בית','קשר עם הורים','תוכנית נוכחות אישית','חונכות / ליווי','התאמות לימודיות','הפניה ליועצת'].map(x=>'☐ '+x).join('\n'),{x:6.57,y:BY+0.35,w:1.85,h:BH-0.4,fontSize:9.5,color:C.NAVY});
+  const h=helpFor(st);
+  [['עזרה לימודית',h.L,'F0FDF4',C.GRN,4.46],['עזרה רגשית',h.E,'F5F3FF','6D28D9',2.43],['עזרה חברתית',h.S,'EFF6FF','1D4ED8',0.4]].forEach(([l,a,fill,col,x])=>{
+    box(s,x,BY,1.93,BH,fill,'E4E6F0');T(s,'☐ '+l,{x:x+0.1,y:BY+0.07,w:1.75,h:0.26,fontSize:11.5,bold:true,color:col});
+    T(s,'המלצות:\n'+a.map(t=>'• '+t).join('\n'),{x:x+0.1,y:BY+0.36,w:1.75,h:BH-0.42,fontSize:a.length>4?9.5:10.5,color:col,fit:'shrink'})});
+  const d=(st.dec||'').replace(/\s*\n\s*/g,' · ');
+  box(s,0.4,6.68,6.5,0.62,'FFFFFF');T(s,'החלטת ישיבת עומק: '+(d||'טרם נקבעה החלטה'),{x:0.55,y:6.68,w:6.2,h:0.62,fontSize:d.length>120?10:13,bold:!d,color:d?C.NAVY:C.MUT,valign:'middle',fit:'shrink'});
+  T(s,'ציונים והערות מאקסל המורים. הסיווג וההמלצות הן הצעה לדיון בצוות.',{x:7.1,y:6.85,w:5.83,h:0.3,fontSize:9.5,color:C.MUT,valign:'middle'});
 }
 function staffSlides(m,st,tag,which){
   const {P,T,box,base}=m;let s;
@@ -513,22 +575,7 @@ function staffSlides(m,st,tag,which){
   [['עזרה לימודית','a','F0FDF4'],['עזרה רגשית','e','F5F3FF'],['עזרה חברתית','s','EFF6FF']].forEach(([l,k,f],i)=>{const x=10.35-i*2.6;box(s,x,6.3,2.5,1.05,f);T(s,'☐ '+l,{x:x+0.1,y:6.34,w:2.3,h:0.25,fontSize:10.5,bold:true,color:C.IND});T(s,HELP[k].slice(0,3).map(t=>'• '+t).join('\n'),{x:x+0.1,y:6.6,w:2.3,h:0.72,fontSize:9.5})});
   box(s,0.4,6.3,4.4,1.05,'FFFBEB','F5C57A');T(s,'רקע התלמיד',{x:0.5,y:6.34,w:4.2,h:0.25,fontSize:11,bold:true,color:'92400E'});T(s,(st.B||st.D||'לא הוזן').slice(0,230),{x:0.5,y:6.6,w:4.2,h:0.72,fontSize:9.5,color:'92400E'});
   }
-  if(which!=='route'){
-  s=P.addSlide();base(s,(st.cls||'')+(st.cls?'  ·  ':'')+'מצב נוכחי והמלצות'+(tag?'  ·  '+tag:''),st.name);
-  const lv=v=>/גבוה|תקין/.test(v)?C.GRN:/חלקי|בינוני/.test(v)?C.AMB:v?C.RED:C.MUT;
-  const st3=[['ביקור סדיר',st.att0],['מוטיבציה',st.mot],['יכולת',st.abl]].map(([l,v])=>[{text:v||'—',options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:12,bold:true,color:lv(v)}},{text:l,options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:12,bold:true,color:C.NAVY,fill:{color:'F3F4F8'}}}]);
-  s.addTable(st3,{x:0.4,y:1.45,w:3.5,colW:[1.7,1.8],rowH:0.45,border:{type:'solid',color:C.LINE,pt:1},fill:{color:'FFFFFF'}});
-  box(s,0.4,3.0,3.5,3.0,'FFFBEB','F5C57A');T(s,'המלצות',{x:0.55,y:3.08,w:3.2,h:0.3,fontSize:13,bold:true,color:'92400E'});
-  const rl=recsFor(st).slice(0,5).map(x=>'• '+x).join('\n');T(s,rl,{x:0.55,y:3.45,w:3.2,h:2.5,fontSize:rl.length>380?9.5:11,color:'92400E',paraSpaceAfter:3});
-  const hd2=t=>({text:t,options:{bold:true,color:C.MUT,fill:{color:'F3F4F8'},align:'center',fontFace:C.F,rtlMode:true,fontSize:11}});
-  const r2=[[hd2('החלטה'),hd2('נוכחות'),hd2('ציון'),hd2('מה כתב המורה'),hd2('מקצוע')]];
-  st.subs.filter(x=>x.note||x.grade||x.test||x.att||x.dec).slice(0,9).forEach(x=>r2.push([{text:x.dec||'',options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:9,bold:true,color:C.IND}},{text:x.att||'—',options:{align:'center',fontFace:C.F,rtlMode:true,fontSize:10,bold:true,color:attColor(x.att)}},{text:String(x.test?('בוחן '+x.test):(x.grade||'—')),options:{align:'center',fontFace:C.F,fontSize:10,bold:true,color:C.NAVY}},{text:(x.note||'—').slice(0,130),options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:9,color:C.NAVY}},{text:x.n,options:{align:'right',fontFace:C.F,rtlMode:true,fontSize:10.5,bold:true,color:C.NAVY}}]));
-  s.addTable(r2,{x:4.1,y:1.45,w:8.8,colW:[1.1,0.9,0.9,4.3,1.6],rowH:0.4,border:{type:'solid',color:C.LINE,pt:1},fill:{color:'FFFFFF'}});
-  if(st.adj)T(s,'התאמות: '+st.adj.replace(/\s*\n\s*/g,' ').slice(0,200),{x:4.1,y:5.5,w:8.8,h:0.4,fontSize:9.5,color:C.MUT});
-  box(s,0.4,6.2,3.5,1.1,'ECFDF5','BBF7D0');T(s,'מעקב ביקור סדיר (רכזת)  ·  '+(st.att0||'—'),{x:0.5,y:6.25,w:3.3,h:1.0,fontSize:11,bold:true,color:C.GRN});
-  const d=st.dec||'';box(s,4.1,5.95,8.8,1.4,d?'EEF2FF':'FFFFFF',C.IND);T(s,'החלטת ישיבת עומק',{x:4.25,y:6.0,w:8.5,h:0.3,fontSize:13,bold:true,color:C.IND});
-  T(s,d||'להשלמה בישיבה: הרחבה, מענים, אחראים ומועדים',{x:4.25,y:6.35,w:8.5,h:0.95,fontSize:d.length>260?10:d?13:12,color:d?C.NAVY:C.MUT});
-  }
+  if(which!=='route')statusSlide(m,st,tag);
 }
 function buildStaff(list,tag,md){
   const m=mk();
@@ -705,7 +752,7 @@ async function templateOut(){
 }
 
 /* ---------- views ---------- */
-const MODES={before:['לפני ישיבה פדגוגית','מורידים את <button type="button" class="tplinline" id="tplLead" title="לחיצה מורידה את קובץ האקסל הריק">תבנית האקסל הריקה</button>, שולחים אותה למורים המקצועיים כדי שכל אחד ימלא את הנתונים במקצוע שלו. לאחר שכל המורים סיימו, מעלים כאן את הקובץ ומקבלים מצגת מוכנה לישיבה, הכוללת תמונת מצב כיתתית עם נתוני נוכחות בכל מקצוע, ושקופית נפרדת לכל תלמיד עם מצבו הנוכחי, המלצות והערות המורים.'],after:['אחרי ישיבה פדגוגית','מעלים את המצגת המוכנה, כולל ההחלטות שהתקבלו בישיבה הפדגוגית. מקבלים שקופית המציגה למחנך את ההתקדמות לקראת הבגרות, ולכל תלמיד דף מסכם אחד הכולל את ההתקדמות שלו, המענים הפדגוגיים שניתנו וההחלטות שהתקבלו בעניינו.']};
+const MODES={before:['לפני ישיבה פדגוגית','מורידים את <button type="button" class="tplinline" id="tplLead" title="לחיצה מורידה את קובץ האקסל הריק">תבנית האקסל הריקה</button>, שולחים אותה למורים המקצועיים כדי שכל אחד ימלא את הנתונים במקצוע שלו. לאחר שכל המורים סיימו, מעלים כאן את הקובץ ומקבלים מצגת מוכנה לישיבה, הכוללת שקופית פתיחה עם מספרי התלמידים לפי נוכחות, מוטיבציה ויכולות, סיכום כיתתי עם רשימות שמיות, ושקופית לכל תלמיד עם הציונים והערות המורים והמלצות לעזרה לימודית, רגשית וחברתית.'],after:['אחרי ישיבה פדגוגית','מעלים את המצגת המוכנה, כולל ההחלטות שהתקבלו בישיבה הפדגוגית. מקבלים שקופית המציגה למחנך את ההתקדמות לקראת הבגרות, ולכל תלמיד דף מסכם אחד הכולל את ההתקדמות שלו, המענים הפדגוגיים שניתנו וההחלטות שהתקבלו בעניינו.']};
 function bchip(st){return !st.hasB?'<span class="chip none">—</span>':st.need.length===0?'<span class="chip ok">הושלם</span>':`<span class="chip ${st.pct>=60?'warn':'bad'}">${st.pct}% · חסרים ${st.need.length}</span>`}
 const LOGO_SRC=(document.querySelector('.navbrand img')||{}).src||'';
 function sampleClass(){
